@@ -7,28 +7,28 @@
   <meta name="description" content="बिहार सरकार शिक्षा विभाग आदेश ज्ञापांक 720 एवं बिहार बोर्ड (BSEB) के तहत कक्षा 9वीं व 11वीं पंजीयन, 10वीं व 12वीं परीक्षा फॉर्म एवं विद्यालय नामांकन शुल्क का पूर्ण विवरण।">
 
   <!-- Master Stylesheet -->
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=5">
 
   <!-- Non-blocking Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" data-async-font="1">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" data-async-font="1">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
 </head>
 <body>
 
-  <header class="site">
+  <header class="site-header">
     <div class="wrap header-inner">
           <a href="/" class="brand">
             <div class="mark">BB</div>
             <span class="full">BSEB Portal Hub</span>
           </a>
 
-      <nav class="main-nav">
+      <nav class="main-nav" aria-label="Main navigation">
         <a href="/">Home</a>
         <a href="/aihub">AIHub</a>
         <a href="/letter">Letter</a>
-        <a href="/fee" class="active">Fee</a>
+        <a href="/fee" class="active" aria-current="page">Fee</a>
         <a href="/news">News</a>
         <a href="/learn">Videos</a>
         <a href="/about">About</a>
@@ -37,7 +37,7 @@
 
             <div class="header-actions">
                 <button class="icon-btn" id="themeToggle" type="button" title="Toggle dark mode" aria-label="Toggle dark mode">🌙</button>
-                <button class="icon-btn menu-toggle-btn" id="menuToggle" type="button" aria-label="Open Menu">☰</button>
+                <button class="icon-btn menu-toggle-btn" id="menuToggle" type="button" aria-label="Open Menu" aria-expanded="false">☰</button>
             </div>
             
         </div>
@@ -753,7 +753,7 @@
   </footer>
   
 
-  <script src="/js/site-common.js" defer></script>
+  <script src="/js/site-common.js?v=5" defer></script>
   <script>
     document.addEventListener('DOMContentLoaded', function initFeePage() {
       'use strict';

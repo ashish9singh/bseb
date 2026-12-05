@@ -15,6 +15,7 @@
    11. Ultimate AI Hub Masonry Terminal (aihub.html)
    12. Video Series Theater & Course Directory (learn.html)
    13. Global Footer, Accessibility & Responsive Breakpoints
+   14. BSEB Assistant Floating AI Widget & Slow-Network Utilities
    ========================================================================== */
 
 
@@ -77,8 +78,8 @@
 
   /* Typography & Structural Metrics */
   --font-head:        'Lora', Georgia, serif;
-  --font-body:        'Inter', system-ui, -apple-system, sans-serif;
-  --header-h:         66px;
+  --font-body:        'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --header-h:         64px;
   color-scheme:       light;
 }
 
@@ -207,7 +208,8 @@ body {
 h1, h2, h3, h4 {
   font-family: var(--font-head);
   margin: 0;
-  line-height: 1.25;
+  line-height: 1.24;
+  text-wrap: balance;
 }
 
 a {
@@ -4593,4 +4595,623 @@ html.slow-network .pulse {
   background: var(--primary);
   color: #FFFFFF;
 }
+
+
+/* ==========================================================================
+   15. LIGHTWEIGHT 3D DEPTH & CARD POLISH (GPU Compositor-Only)
+   --------------------------------------------------------------------------
+   - Adds subtle 3D perspective depth & specular highlight to existing brand
+     emblem, hero panel, portal/news/course/AI cards, and BSEB Assistant.
+   - Automatically degrades cleanly on touch devices and 2G (.slow-network).
+   ========================================================================== */
+
+/* 3D Glossy Brand Mark */
+.brand .mark,
+.brand-logo {
+  box-shadow:
+    0 6px 16px rgba(123, 47, 247, 0.34),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    inset 0 -2px 4px rgba(36, 26, 56, 0.22);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+}
+
+.brand:hover .mark,
+.site-brand:hover .brand-logo {
+  transform: perspective(360px) rotateX(8deg) rotateY(-10deg) translateY(-1px);
+  box-shadow:
+    0 10px 22px rgba(123, 47, 247, 0.42),
+    inset 0 1px 1px rgba(255, 255, 255, 0.55);
+}
+
+/* 3D Elevated Hero Panel */
+.hero {
+  perspective: 1200px;
+}
+
+.hero-panel {
+  transform-style: preserve-3d;
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease;
+  box-shadow:
+    0 20px 44px -16px rgba(123, 47, 247, 0.28),
+    0 8px 18px -6px rgba(36, 26, 56, 0.12);
+}
+
+.hero-panel.is-tilting {
+  transition: transform 0.08s linear, box-shadow 0.2s ease;
+}
+
+.hero-panel-inner {
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.hero-panel-inner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    240px circle at var(--mx, 50%) var(--my, 30%),
+    rgba(255, 255, 255, 0.24),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.hero-panel.is-tilting .hero-panel-inner::after {
+  opacity: 1;
+}
+
+.hero-panel .big-num,
+.hero-panel .mini-row strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3D Perspective Tilt & Specular Sheen on Existing Cards */
+.grid,
+.news-grid,
+.course-grid,
+.rules-grid {
+  perspective: 1100px;
+}
+
+.grid .card,
+.news-card,
+.course-card,
+.ai-card,
+.rule-card,
+.download-card {
+  position: relative;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0);
+  box-shadow:
+    0 6px 18px -10px rgba(36, 26, 56, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.grid .card::after,
+.news-card::after,
+.course-card::after,
+.rule-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    220px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.2),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.grid .card.is-tilting,
+.news-card.is-tilting,
+.course-card.is-tilting,
+.ai-card.is-tilting,
+.rule-card.is-tilting,
+.download-card.is-tilting {
+  transition: transform 0.07s linear, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.grid .card.is-tilting::after,
+.news-card.is-tilting::after,
+.course-card.is-tilting::after,
+.rule-card.is-tilting::after {
+  opacity: 1;
+}
+
+.grid .card:hover {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-3px);
+  box-shadow:
+    0 14px 28px -12px color-mix(in srgb, var(--sec-color, var(--primary)) 32%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+
+.grid .card:active {
+  transform: scale(0.985);
+}
+
+:root[data-theme="dark"] .grid .card,
+:root[data-theme="dark"] .hero-panel-inner,
+:root[data-theme="dark"] .news-card,
+:root[data-theme="dark"] .course-card,
+:root[data-theme="dark"] .ai-card,
+:root[data-theme="dark"] .rule-card,
+:root[data-theme="dark"] .download-card {
+  box-shadow:
+    0 10px 26px -10px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .grid .card,
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .hero-panel-inner,
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .news-card,
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .course-card,
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .ai-card,
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .rule-card,
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .download-card {
+    box-shadow:
+      0 10px 26px -10px rgba(0, 0, 0, 0.6),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+}
+
+/* Tactile 3D Depth on Floating BSEB Assistant */
+.bseb-chat-fab {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
+  box-shadow:
+    0 12px 28px -6px rgba(123, 47, 247, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.16);
+}
+
+.bseb-chat-panel {
+  box-shadow:
+    0 24px 56px -12px rgba(36, 26, 56, 0.34),
+    0 8px 20px -6px rgba(123, 47, 247, 0.18);
+}
+
+/* Slow-Network (2G / Save-Data) Instant Degradation */
+html.slow-network .hero-panel,
+html.slow-network .grid .card,
+html.slow-network .news-card,
+html.slow-network .course-card,
+html.slow-network .ai-card,
+html.slow-network .rule-card,
+html.slow-network .download-card {
+  transform: none !important;
+}
+
+/* ==========================================================================
+   16. IP LOGGER & GOOGLE SHEETS SYNC PAGE (iplog.html)
+   ========================================================================== */
+.iplog-main {
+  padding-top: 28px;
+  padding-bottom: 48px;
+}
+
+.iplog-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  margin-bottom: 24px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.iplog-header h1 {
+  font-size: clamp(1.65rem, 3vw, 2.2rem);
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.iplog-header p {
+  color: var(--text-muted);
+  max-width: 64ch;
+  font-size: 0.94rem;
+}
+
+.iplog-target-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.iplog-target-meta span {
+  display: block;
+  font-size: 0.72rem;
+  margin-bottom: 2px;
+}
+
+.iplog-target-meta strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.iplog-sheet-link {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.iplog-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.84em;
+  font-variant-numeric: tabular-nums;
+}
+
+.iplog-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.iplog-auth-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 28px 24px;
+  max-width: 580px;
+  margin: 24px auto;
+  box-shadow: var(--shadow-sm);
+}
+
+.iplog-auth-card h2 {
+  font-size: 1.25rem;
+  margin-bottom: 8px;
+}
+
+.iplog-auth-card p {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-bottom: 20px;
+}
+
+/* Official-style Sign in with Google button */
+.gsi-material-button {
+  user-select: none;
+  background-color: #FFFFFF;
+  border: 1px solid #747775;
+  border-radius: 8px;
+  color: #1F1F1F;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 600;
+  height: 44px;
+  padding: 0 16px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.gsi-material-button:hover:not(:disabled) {
+  box-shadow: 0 2px 6px rgba(31, 31, 31, 0.18);
+  background-color: #F8FAFC;
+}
+
+.gsi-material-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.gsi-material-button-content-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gsi-material-button-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.iplog-auth-notice {
+  margin-top: 14px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.iplog-auth-notice--error {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.iplog-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.iplog-account-info strong {
+  display: block;
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+.iplog-account-info span {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.iplog-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.iplog-btn {
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  white-space: nowrap;
+}
+
+.iplog-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.iplog-btn--primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+
+.iplog-btn--primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.iplog-btn--secondary {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.iplog-btn--secondary:hover:not(:disabled) {
+  border-color: var(--primary);
+}
+
+.iplog-btn--ghost {
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.iplog-btn--ghost:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--text-muted);
+}
+
+.iplog-banner {
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 0.88rem;
+  margin-bottom: 18px;
+}
+
+.iplog-banner--success {
+  border-color: var(--emerald);
+  background: var(--emerald-bg);
+  color: var(--text);
+}
+
+.iplog-banner--error {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.iplog-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.iplog-stat-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.iplog-stat-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.iplog-stat-box strong {
+  font-family: var(--font-head);
+  font-size: 1.65rem;
+  color: var(--text);
+  text-align: left;
+}
+
+.iplog-tables-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.iplog-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.iplog-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.iplog-panel-head h2 {
+  font-size: 1.04rem;
+}
+
+.iplog-panel-head span {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.iplog-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.iplog-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.iplog-table th,
+.iplog-table td {
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.iplog-table th {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--surface-elevated);
+}
+
+.iplog-table th.iplog-num,
+.iplog-table td.iplog-num {
+  text-align: right;
+}
+
+.iplog-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.iplog-empty-cell {
+  text-align: center !important;
+  color: var(--text-muted);
+  padding: 24px 16px !important;
+}
+
+.iplog-state-pending {
+  color: var(--primary);
+  font-weight: 600;
+  font-size: 0.78rem;
+}
+
+.iplog-state-synced {
+  color: var(--emerald);
+  font-weight: 600;
+  font-size: 0.78rem;
+}
+
+.iplog-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(18, 13, 28, 0.62);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.iplog-modal-overlay[hidden] {
+  display: none;
+}
+
+.iplog-modal-card {
+  width: 100%;
+  max-width: 460px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 22px 24px;
+  box-shadow: var(--shadow-lg);
+}
+
+.iplog-modal-card h3 {
+  font-size: 1.12rem;
+  margin-bottom: 8px;
+}
+
+.iplog-modal-card p {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.iplog-confirm-list {
+  margin: 0 0 20px 18px;
+  font-size: 0.86rem;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.iplog-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.footer-util-link {
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  margin-left: 8px;
+}
+
+.footer-util-link:hover {
+  color: var(--primary);
+}
+
+@media (max-width: 900px) {
+  .iplog-tables-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .iplog-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
 

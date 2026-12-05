@@ -1,34 +1,50 @@
 /* ==========================================================================
-   BSEB ASSISTANT — FLOATING BOTTOM-RIGHT WIDGET FOR BSEBWALA.IN
-   Supports live Gemini AI (/api/chat) when configured and instant grounded
-   bsebwala.in search (/api/search + offline local cache) on any network.
-   Zero innerHTML; all links validated before rendering.
+   BSEB ASSISTANT — FLOATING CHAT WIDGET FOR BSEBWALA.IN
+   --------------------------------------------------------------------------
+   Simple, modular, XSS-safe (zero innerHTML) assistant supporting:
+   1. Live Gemini AI (/api/chat) when the Express backend + API key are active.
+   2. Instant grounded site search (/api/search or static /js/search-index-static.json)
+      when hosted statically (e.g. GitHub Pages) or offline on slow 2G networks.
+   --------------------------------------------------------------------------
+   SECTIONS:
+   01. Configuration & Bilingual Copy (English / Hindi)
+   02. State, URL Safety & Session Persistence
+   03. Static / Offline Grounded Search Engine
+   04. Backend Capability Check & Question Dispatcher
+   05. Accessible DOM Builder & Message Renderer
+   06. Event Listeners & Bootstrap
    ========================================================================== */
 (function initBsebAssistant() {
   'use strict';
 
+  // Prevent double initialization
   if (document.getElementById('bseb-assistant-root')) return;
 
-  const HISTORY_KEY = 'bseb-assistant-history-v1';
-  const LANG_KEY = 'bseb-assistant-lang-v1';
-  const INDEX_CACHE_KEY = 'bseb-search-index-v2';
-  const INDEX_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-  const MAX_STORED_MESSAGES = 20;
+  /* ------------------------------------------------------------------------
+     01. CONFIGURATION & BILINGUAL COPY
+     ------------------------------------------------------------------------ */
+  const STORAGE = {
+    history: 'bseb-assistant-history-v2',
+    lang: 'bseb-assistant-lang-v2',
+    index: 'bseb-search-index-v5',
+  };
+  const MAX_HISTORY = 20;
+  const INDEX_TTL_MS = 24 * 60 * 60 * 1000;
 
   const COPY = {
     en: {
-      fabLabel: 'BSEB Assistant',
+      fab: 'BSEB Assistant',
       title: 'BSEB Assistant',
-      subtitleAi: 'AI Search • Exams, Fees & Notes',
-      subtitleSearch: 'Instant bsebwala.in Search',
-      langSwitch: 'हिंदी',
-      clearTitle: 'Clear conversation',
-      closeTitle: 'Close assistant',
+      subAi: 'Live AI • Exams, Fees & Notes',
+      subSearch: 'Instant Search • bsebwala.in',
+      langBtn: 'हिंदी',
+      clear: 'Clear chat',
+      close: 'Close assistant',
       placeholder: 'Ask about BSEB exams, fees, syllabus…',
-      send: 'Send',
-      thinking: 'Searching bsebwala.in…',
+      send: 'Send message',
+      thinking: 'Finding the best answer…',
       welcome:
-        'Ask anything about Bihar Board exams, dummy admit cards, Memo 720 school/board fees, Class 9–12 syllabus PDFs, scholarships, or video lessons.',
+        'Ask anything about Bihar Board exams, dummy admit cards, Memo 720 school/board fees, Class 9–12 syllabus PDFs, scholarships, or Computer Science videos.',
       starters: [
         'Class 10 & 12 syllabus PDFs',
         'Matric & Inter exam form fees',
@@ -38,22 +54,23 @@
       internalTag: 'bsebwala.in',
       externalTag: 'Official link',
       retry: 'Try again',
-      offlineHeader: 'Offline cached search results from bsebwala.in:',
-      offlineNoMatch:
-        'No offline match found for that phrase. Try keywords like "Class 10 fee", "syllabus", "dummy admit card", or "scholarship".',
-      timeoutError: 'Slow connection timed out. Please try again.',
+      searchHeader: 'Matching resources found on bsebwala.in:',
+      noMatch:
+        'No direct match found. Try keywords like "Class 10 fee", "syllabus PDF", "dummy admit card", or "PMS scholarship".',
+      timeout: 'Connection timed out. Please try again.',
+      genericError: 'Could not reach BSEB Assistant right now. Please try again.',
     },
     hi: {
-      fabLabel: 'BSEB सहायक',
+      fab: 'BSEB सहायक',
       title: 'BSEB Assistant',
-      subtitleAi: 'AI खोज • परीक्षा, शुल्क और नोट्स',
-      subtitleSearch: 'bsebwala.in त्वरित खोज',
-      langSwitch: 'English',
-      clearTitle: 'चैट साफ़ करें',
-      closeTitle: 'बंद करें',
+      subAi: 'लाइव AI • परीक्षा, शुल्क और नोट्स',
+      subSearch: 'त्वरित खोज • bsebwala.in',
+      langBtn: 'English',
+      clear: 'चैट साफ़ करें',
+      close: 'बंद करें',
       placeholder: 'परीक्षा, शुल्क, सिलेबस या छात्रवृत्ति पूछें…',
-      send: 'भेजें',
-      thinking: 'bsebwala.in पर खोज रहे हैं…',
+      send: 'संदेश भेजें',
+      thinking: 'उत्तर खोज रहे हैं…',
       welcome:
         'बिहार बोर्ड परीक्षा, डमी एडमिट कार्ड, विद्यालय व बोर्ड शुल्क (Memo 720), कक्षा 9–12 सिलेबस PDF, छात्रवृत्ति या कंप्यूटर वीडियो के बारे में पूछें।',
       starters: [
@@ -65,22 +82,42 @@
       internalTag: 'bsebwala.in',
       externalTag: 'आधिकारिक लिंक',
       retry: 'पुनः प्रयास करें',
-      offlineHeader: 'ऑफ़लाइन कैश्ड bsebwala.in खोज परिणाम:',
-      offlineNoMatch:
-        'ऑफ़लाइन कैश में सीधा मिलान नहीं मिला। कृपया "फीस", "सिलेबस", "एडमिट कार्ड" या "छात्रवृत्ति" जैसे शब्द लिखें।',
-      timeoutError: 'धीमे नेटवर्क के कारण समय समाप्त हो गया। कृपया पुनः प्रयास करें।',
+      searchHeader: 'bsebwala.in पर मिली संबंधित जानकारी:',
+      noMatch:
+        'सीधा मिलान नहीं मिला। कृपया "फीस", "सिलेबस PDF", "डमी एडमिट कार्ड" या "PMS छात्रवृत्ति" जैसे शब्द लिखें।',
+      timeout: 'नेटवर्क समय समाप्त हो गया। कृपया पुनः प्रयास करें।',
+      genericError: 'अभी BSEB Assistant से संपर्क नहीं हो सका। कृपया पुनः प्रयास करें।',
     },
   };
 
-  let state = {
+  // Bilingual synonyms so instant search matches Hindi, Hinglish, and English queries
+  const SYNONYMS = [
+    ['matric', '10th', 'class 10', 'secondary', 'मैट्रिक', 'कक्षा 10', 'दसवीं'],
+    ['inter', 'intermediate', '12th', 'class 12', 'senior', 'इंटर', 'कक्षा 12', 'बारहवीं'],
+    ['class 9', '9th', 'कक्षा 9', 'नौवीं'],
+    ['class 11', '11th', 'कक्षा 11', 'ग्यारहवीं', 'ofss'],
+    ['fee', 'fees', 'shulk', 'शुल्क', 'फीस', 'memo 720', 'admission', 'calculator'],
+    ['syllabus', 'सिलेबस', 'पाठ्यक्रम', 'curriculum'],
+    ['result', 'marksheet', 'scrutiny', 'रिजल्ट', 'परिणाम'],
+    ['admit', 'dummy', 'registration', 'panjiyan', 'एडमिट', 'डमी', 'पंजीयन'],
+    ['scholarship', 'pms', 'medhasoft', 'nmms', 'छात्रवृत्ति', 'मेधासॉफ्ट'],
+    ['video', 'learn', 'python', 'c++', 'excel', 'वीडियो', 'कोर्स'],
+    ['letter', 'circular', 'order', 'पत्र', 'आदेश', 'परिपत्र'],
+    ['news', 'notice', 'update', 'समाचार', 'न्यूज'],
+  ];
+
+  /* ------------------------------------------------------------------------
+     02. STATE, URL SAFETY & SESSION PERSISTENCE
+     ------------------------------------------------------------------------ */
+  const state = {
     open: false,
     loading: false,
     lang: 'en',
+    mode: null, // null = unchecked | 'ai' = live Gemini /api/chat | 'search' = grounded site search
     messages: [],
     lastFailedQuery: null,
-    aiEnabled: null, // null = not checked yet, true = Gemini active, false = Instant Site Search
     statusPromise: null,
-    offlineIndex: null,
+    indexItems: null,
     indexPromise: null,
   };
 
@@ -107,20 +144,16 @@
 
   function loadSession() {
     try {
-      const savedLang = sessionStorage.getItem(LANG_KEY);
-      if (savedLang === 'hi' || savedLang === 'en') {
-        state.lang = savedLang;
-      } else if (document.documentElement.lang === 'hi') {
-        state.lang = 'hi';
-      }
-      const raw = sessionStorage.getItem(HISTORY_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          state.messages = parsed
-            .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string')
-            .slice(-MAX_STORED_MESSAGES);
-        }
+      const savedLang = sessionStorage.getItem(STORAGE.lang);
+      if (savedLang === 'hi' || savedLang === 'en') state.lang = savedLang;
+      else if (document.documentElement.lang === 'hi') state.lang = 'hi';
+
+      const raw = sessionStorage.getItem(STORAGE.history);
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) {
+        state.messages = parsed
+          .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string')
+          .slice(-MAX_HISTORY);
       }
     } catch {
       state.messages = [];
@@ -129,127 +162,119 @@
 
   function saveSession() {
     try {
-      sessionStorage.setItem(LANG_KEY, state.lang);
-      sessionStorage.setItem(
-        HISTORY_KEY,
-        JSON.stringify(state.messages.slice(-MAX_STORED_MESSAGES))
-      );
+      sessionStorage.setItem(STORAGE.lang, state.lang);
+      sessionStorage.setItem(STORAGE.history, JSON.stringify(state.messages.slice(-MAX_HISTORY)));
     } catch {
-      // Ignore storage failures in private browsing
+      // Ignore private-browsing storage quota errors
     }
   }
 
-  function loadCachedOfflineIndex() {
-    if (Array.isArray(state.offlineIndex) && state.offlineIndex.length > 0) {
-      return state.offlineIndex;
-    }
+  /* ------------------------------------------------------------------------
+     03. STATIC / OFFLINE GROUNDED SEARCH ENGINE
+     ------------------------------------------------------------------------ */
+  function readCachedIndex() {
+    if (Array.isArray(state.indexItems) && state.indexItems.length > 0) return state.indexItems;
     try {
-      const raw = localStorage.getItem(INDEX_CACHE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
-          state.offlineIndex = parsed.items;
-          return state.offlineIndex;
-        }
+      const raw = localStorage.getItem(STORAGE.index);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+        state.indexItems = parsed.items;
+        return parsed.items;
       }
     } catch {
-      // Ignore invalid cache
+      return null;
     }
     return null;
   }
 
-  function ensureOfflineIndexCached() {
+  async function ensureLocalIndex() {
+    if (Array.isArray(state.indexItems) && state.indexItems.length > 0) return state.indexItems;
     if (state.indexPromise) return state.indexPromise;
+
+    // Return fresh localStorage cache immediately if under TTL
     try {
-      const raw = localStorage.getItem(INDEX_CACHE_KEY);
+      const raw = localStorage.getItem(STORAGE.index);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (
-          parsed &&
-          Array.isArray(parsed.items) &&
-          parsed.items.length > 0 &&
-          Date.now() - (parsed.ts || 0) < INDEX_CACHE_TTL_MS
-        ) {
-          state.offlineIndex = parsed.items;
-          return Promise.resolve(state.offlineIndex);
+        if (parsed && Array.isArray(parsed.items) && Date.now() - (parsed.ts || 0) < INDEX_TTL_MS) {
+          state.indexItems = parsed.items;
+          return state.indexItems;
         }
       }
     } catch {
-      // Fall through to network fetch
+      // Proceed to network fetch
     }
 
-    state.indexPromise = fetchWithTimeout('/api/search-index.json', {}, 8000)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data && Array.isArray(data.items) && data.items.length > 0) {
-          state.offlineIndex = data.items;
-          try {
-            localStorage.setItem(
-              INDEX_CACHE_KEY,
-              JSON.stringify({ ts: Date.now(), items: data.items })
-            );
-          } catch {
-            // Storage quota full — keep in memory only
+    // Try Express API first, then static JSON file (works on GitHub Pages / static hosts!)
+    state.indexPromise = (async () => {
+      const urls = ['/api/search-index.json', '/js/search-index-static.json?v=5'];
+      for (const url of urls) {
+        try {
+          const res = await fetchWithTimeout(url, {}, 6000);
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (data && Array.isArray(data.items) && data.items.length > 0) {
+            state.indexItems = data.items;
+            try {
+              localStorage.setItem(STORAGE.index, JSON.stringify({ ts: Date.now(), items: data.items }));
+            } catch {
+              // Keep in memory if storage is full
+            }
+            return state.indexItems;
           }
+        } catch {
+          // Try next index URL
         }
-        return state.offlineIndex;
-      })
-      .catch(() => loadCachedOfflineIndex())
-      .finally(() => {
-        state.indexPromise = null;
-      });
+      }
+      return readCachedIndex();
+    })().finally(() => {
+      state.indexPromise = null;
+    });
 
     return state.indexPromise;
   }
 
-  function checkAssistantStatus() {
-    if (state.aiEnabled !== null) return Promise.resolve(state.aiEnabled);
-    if (state.statusPromise) return state.statusPromise;
-
-    state.statusPromise = fetchWithTimeout('/api/assistant/status', {}, 3500)
-      .then((res) => (res.ok ? res.json() : { aiEnabled: false }))
-      .then((data) => {
-        state.aiEnabled = Boolean(data && data.aiEnabled);
-        updateSubtitle();
-        return state.aiEnabled;
-      })
-      .catch(() => {
-        // Network slow or offline — default to instant/offline search without pretending AI is live
-        state.aiEnabled = false;
-        updateSubtitle();
-        return false;
-      })
-      .finally(() => {
-        state.statusPromise = null;
-      });
-
-    return state.statusPromise;
+  function expandTokens(query) {
+    const clean = String(query || '').trim().toLowerCase();
+    const base = clean.replace(/[^\p{L}\p{N}+#]+/gu, ' ').split(/\s+/).filter((w) => w.length >= 2);
+    const expanded = new Set(base);
+    for (const group of SYNONYMS) {
+      if (group.some((term) => clean.includes(term) || base.includes(term))) {
+        group.forEach((term) => term.split(/\s+/).forEach((w) => { if (w.length >= 2) expanded.add(w); }));
+      }
+    }
+    return { clean, base, expanded: [...expanded] };
   }
 
-  function runOfflineLocalSearch(query, lang) {
-    const items = loadCachedOfflineIndex();
-    if (!items || items.length === 0) return null;
-
+  async function runLocalSearch(query, lang) {
+    const items = (await ensureLocalIndex()) || [];
     const t = COPY[lang] || COPY.en;
     const isHi = /[\u0900-\u097F]/.test(query) || lang === 'hi';
-    const cleanQ = String(query || '').trim().toLowerCase();
-    const tokens = cleanQ
-      .replace(/[^\p{L}\p{N}\s+-]/gu, ' ')
-      .split(/\s+/)
-      .filter((w) => w.length > 1);
 
+    if (items.length === 0) return null;
+
+    const { clean, base, expanded } = expandTokens(query);
     const scored = [];
+
     for (const item of items) {
       const title = String(item.t || '').toLowerCase();
       const blob = `${item.t || ''} ${item.d || ''} ${item.c || ''} ${item.k || ''}`.toLowerCase();
       let score = 0;
-      if (cleanQ.length >= 3 && title.includes(cleanQ)) score += 12;
-      else if (cleanQ.length >= 3 && blob.includes(cleanQ)) score += 6;
 
-      for (const tok of tokens) {
-        if (title.includes(tok)) score += 5;
-        else if (blob.includes(tok)) score += 2.5;
+      if (clean.length >= 3 && title.includes(clean)) score += 14;
+      else if (clean.length >= 3 && blob.includes(clean)) score += 7;
+
+      for (const tok of base) {
+        if (title.includes(tok)) score += 6;
+        else if (blob.includes(tok)) score += 3;
       }
+      for (const tok of expanded) {
+        if (base.includes(tok)) continue;
+        if (title.includes(tok)) score += 2.5;
+        else if (blob.includes(tok)) score += 1.2;
+      }
+
       if (score > 0) scored.push({ item, score });
     }
 
@@ -258,22 +283,21 @@
 
     if (top.length === 0) {
       return {
-        answer: t.offlineNoMatch,
+        answer: t.noMatch,
         links: [
-          { label: 'BSEB Portal Hub — Home', url: '/', note: 'bsebwala.in', external: false },
-          { label: 'Fee Calculator & Structure', url: '/fee', note: 'Memo 720', external: false },
+          { label: 'BSEB Portal Hub — Home', url: '/', note: 'All official Bihar Board portals', external: false },
+          { label: 'Fee Calculator & Structure', url: '/fee', note: 'Class 9–12 Memo 720 & exam fees', external: false },
         ],
-        followUps: t.starters.slice(0, 3),
+        followUps: (isHi ? COPY.hi : COPY.en).starters.slice(0, 3),
       };
     }
 
     const specific = top.filter((i) => i.c !== 'bsebwala.in Page');
-    const pool = specific.length > 0 ? specific.slice(0, 3) : top.slice(0, 2);
-    const lines = [t.offlineHeader];
-    for (const item of pool) {
+    const summaryItems = (specific.length > 0 ? specific : top).slice(0, 3);
+    const lines = [t.searchHeader];
+    for (const item of summaryItems) {
       const desc = String(item.d || '');
-      const shortDesc = desc.length > 190 ? desc.slice(0, 187).trimEnd() + '…' : desc;
-      lines.push(`- ${item.t}: ${shortDesc}`);
+      lines.push(`- ${item.t}: ${desc.length > 180 ? desc.slice(0, 177).trimEnd() + '…' : desc}`);
     }
 
     const seen = new Set();
@@ -281,12 +305,7 @@
     for (const item of top) {
       if (item.r && !seen.has(item.r)) {
         seen.add(item.r);
-        links.push({
-          label: item.pt || item.t,
-          url: item.r,
-          note: item.c || 'bsebwala.in',
-          external: false,
-        });
+        links.push({ label: item.pt || item.t, url: item.r, note: item.c || 'bsebwala.in', external: false });
       }
       if (links.length >= 4) break;
       if (item.u && !seen.has(item.u)) {
@@ -304,13 +323,149 @@
     return {
       answer: lines.join('\n'),
       links,
-      followUps: isHi ? COPY.hi.starters.slice(0, 3) : COPY.en.starters.slice(0, 3),
+      followUps: (isHi ? COPY.hi : COPY.en).starters.slice(0, 3),
     };
   }
 
-  function createSvgIcon(pathD, size = 18) {
-    const svgNS = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(svgNS, 'svg');
+  /* ------------------------------------------------------------------------
+     04. BACKEND CAPABILITY CHECK & QUESTION DISPATCHER
+     ------------------------------------------------------------------------ */
+  function detectBackendMode() {
+    if (state.mode === 'ai') return Promise.resolve('ai');
+    if (state.statusPromise) return state.statusPromise;
+
+    state.statusPromise = fetchWithTimeout('/api/assistant/status', {}, 5000)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && data.aiEnabled === true) {
+          state.mode = 'ai';
+        } else {
+          state.mode = 'search';
+        }
+        updateSubtitle();
+        return state.mode;
+      })
+      .catch(() => {
+        // Do not lock mode on transient offline error so next question can retry
+        updateSubtitle();
+        return 'search';
+      })
+      .finally(() => {
+        state.statusPromise = null;
+      });
+
+    return state.statusPromise;
+  }
+
+  async function askLiveGemini(question) {
+    const history = state.messages
+      .slice(0, -1)
+      .filter((m) => !m.isError)
+      .slice(-6)
+      .map((m) => ({ role: m.role, text: m.text }));
+
+    const res = await fetchWithTimeout(
+      '/api/chat',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'BSEB-Assistant',
+        },
+        body: JSON.stringify({
+          message: question,
+          lang: state.lang,
+          currentPath: window.location.pathname || '/',
+          history,
+        }),
+      },
+      30000
+    );
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(data.error || COPY[state.lang].genericError);
+      err.links = Array.isArray(data.links) ? data.links : [];
+      throw err;
+    }
+
+    return {
+      answer: data.answer || '',
+      links: Array.isArray(data.links) ? data.links : [],
+      followUps: Array.isArray(data.followUps) ? data.followUps : [],
+    };
+  }
+
+  async function askGroundedSearch(question) {
+    // Try server-side /api/search first, and seamlessly fall back to static local index on 404/offline
+    try {
+      const params = new URLSearchParams({ q: question, lang: state.lang });
+      const res = await fetchWithTimeout(`/api/search?${params.toString()}`, {}, 6000);
+      if (res.ok) {
+        const data = await res.json();
+        return {
+          answer: data.answer || '',
+          links: Array.isArray(data.links) ? data.links : [],
+          followUps: Array.isArray(data.followUps) ? data.followUps : [],
+        };
+      }
+    } catch {
+      // Fall through to built-in static search
+    }
+
+    const localResult = await runLocalSearch(question, state.lang);
+    if (localResult) return localResult;
+    throw new Error(COPY[state.lang].genericError);
+  }
+
+  async function sendQuestion(rawText, skipUserPush = false) {
+    const text = String(rawText || '').trim();
+    if (!text || state.loading) return;
+
+    state.lastFailedQuery = null;
+    if (!skipUserPush) state.messages.push({ role: 'user', text });
+
+    state.loading = true;
+    input.value = '';
+    input.disabled = true;
+    sendBtn.disabled = true;
+    saveSession();
+    renderMessages();
+
+    try {
+      const mode = await detectBackendMode();
+      const reply = mode === 'ai' ? await askLiveGemini(text) : await askGroundedSearch(text);
+      state.messages.push({
+        role: 'assistant',
+        text: reply.answer,
+        links: reply.links,
+        followUps: reply.followUps,
+      });
+    } catch (err) {
+      state.lastFailedQuery = text;
+      const t = COPY[state.lang];
+      state.messages.push({
+        role: 'assistant',
+        text: err && err.name === 'AbortError' ? t.timeout : (err && err.message) || t.genericError,
+        links: err && Array.isArray(err.links) ? err.links : [],
+        isError: true,
+      });
+    } finally {
+      state.loading = false;
+      input.disabled = false;
+      sendBtn.disabled = false;
+      saveSession();
+      renderMessages();
+      if (state.open) input.focus();
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     05. ACCESSIBLE DOM BUILDER & MESSAGE RENDERER (Zero innerHTML)
+     ------------------------------------------------------------------------ */
+  function createIcon(paths, size = 18) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('width', String(size));
     svg.setAttribute('height', String(size));
     svg.setAttribute('viewBox', '0 0 24 24');
@@ -321,21 +476,18 @@
     svg.setAttribute('stroke-linejoin', 'round');
     svg.setAttribute('aria-hidden', 'true');
 
-    const paths = Array.isArray(pathD) ? pathD : [pathD];
-    for (const d of paths) {
-      const p = document.createElementNS(svgNS, 'path');
+    (Array.isArray(paths) ? paths : [paths]).forEach((d) => {
+      const p = document.createElementNS(ns, 'path');
       p.setAttribute('d', d);
       svg.appendChild(p);
-    }
+    });
     return svg;
   }
 
-  // Build widget DOM without innerHTML
   const root = document.createElement('div');
   root.id = 'bseb-assistant-root';
   root.className = 'bseb-chat-root';
 
-  // Floating Launcher Button
   const fab = document.createElement('button');
   fab.type = 'button';
   fab.className = 'bseb-chat-fab';
@@ -343,12 +495,10 @@
   fab.setAttribute('aria-controls', 'bseb-chat-panel');
   fab.setAttribute('aria-label', 'Open BSEB Assistant');
 
-  const fabIcon = createSvgIcon('M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z', 19);
-  const fabText = document.createElement('span');
-  fabText.className = 'bseb-chat-fab-label';
-  fab.append(fabIcon, fabText);
+  const fabLabel = document.createElement('span');
+  fabLabel.className = 'bseb-chat-fab-label';
+  fab.append(createIcon('M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z', 19), fabLabel);
 
-  // Floating Panel
   const panel = document.createElement('section');
   panel.id = 'bseb-chat-panel';
   panel.className = 'bseb-chat-panel';
@@ -356,7 +506,6 @@
   panel.setAttribute('aria-label', 'BSEB Assistant');
   panel.hidden = true;
 
-  // Header
   const header = document.createElement('div');
   header.className = 'bseb-chat-header';
 
@@ -368,8 +517,8 @@
   subtitleEl.className = 'bseb-chat-subtitle';
   titleWrap.append(titleEl, subtitleEl);
 
-  const headerControls = document.createElement('div');
-  headerControls.className = 'bseb-chat-header-actions';
+  const headerActions = document.createElement('div');
+  headerActions.className = 'bseb-chat-header-actions';
 
   const langBtn = document.createElement('button');
   langBtn.type = 'button';
@@ -378,22 +527,20 @@
   const clearBtn = document.createElement('button');
   clearBtn.type = 'button';
   clearBtn.className = 'bseb-chat-icon-btn';
-  clearBtn.appendChild(createSvgIcon(['M3 6h18', 'M8 6V4h8v2', 'M19 6l-1 14H6L5 6'], 15));
+  clearBtn.appendChild(createIcon(['M3 6h18', 'M8 6V4h8v2', 'M19 6l-1 14H6L5 6'], 15));
 
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
   closeBtn.className = 'bseb-chat-icon-btn';
-  closeBtn.appendChild(createSvgIcon(['M18 6L6 18', 'M6 6l12 12'], 16));
+  closeBtn.appendChild(createIcon(['M18 6L6 18', 'M6 6l12 12'], 16));
 
-  headerControls.append(langBtn, clearBtn, closeBtn);
-  header.append(titleWrap, headerControls);
+  headerActions.append(langBtn, clearBtn, closeBtn);
+  header.append(titleWrap, headerActions);
 
-  // Messages Feed
   const messagesEl = document.createElement('div');
   messagesEl.className = 'bseb-chat-messages';
   messagesEl.setAttribute('aria-live', 'polite');
 
-  // Composer Form
   const form = document.createElement('form');
   form.className = 'bseb-chat-composer';
 
@@ -406,7 +553,7 @@
   const sendBtn = document.createElement('button');
   sendBtn.type = 'submit';
   sendBtn.className = 'bseb-chat-send';
-  sendBtn.appendChild(createSvgIcon(['M22 2L11 13', 'M22 2l-7 20-4-9-9-4 20-7z'], 16));
+  sendBtn.appendChild(createIcon(['M22 2L11 13', 'M22 2l-7 20-4-9-9-4 20-7z'], 16));
 
   form.append(input, sendBtn);
   panel.append(header, messagesEl, form);
@@ -415,29 +562,29 @@
 
   function updateSubtitle() {
     const t = COPY[state.lang];
-    subtitleEl.textContent = state.aiEnabled === true ? t.subtitleAi : t.subtitleSearch;
+    subtitleEl.textContent = state.mode === 'ai' ? t.subAi : t.subSearch;
   }
 
-  function renderTextLines(container, text) {
+  function appendFormattedText(container, text) {
     const lines = String(text || '').split(/\n+/).filter((l) => l.trim().length > 0);
-    let currentList = null;
+    let ul = null;
 
-    for (const rawLine of lines) {
-      const trimmed = rawLine.trim();
-      const bulletMatch = trimmed.match(/^[-•*]\s+(.+)/);
-      if (bulletMatch) {
-        if (!currentList) {
-          currentList = document.createElement('ul');
-          currentList.className = 'bseb-chat-list';
-          container.appendChild(currentList);
+    for (const raw of lines) {
+      const line = raw.trim();
+      const bullet = line.match(/^[-•*]\s+(.+)/);
+      if (bullet) {
+        if (!ul) {
+          ul = document.createElement('ul');
+          ul.className = 'bseb-chat-list';
+          container.appendChild(ul);
         }
         const li = document.createElement('li');
-        li.textContent = bulletMatch[1];
-        currentList.appendChild(li);
+        li.textContent = bullet[1];
+        ul.appendChild(li);
       } else {
-        currentList = null;
+        ul = null;
         const p = document.createElement('p');
-        p.textContent = trimmed;
+        p.textContent = line;
         container.appendChild(p);
       }
     }
@@ -447,37 +594,40 @@
     const t = COPY[state.lang];
     messagesEl.replaceChildren();
 
+    // Welcome screen with quick starter prompts
     if (state.messages.length === 0) {
-      const welcomeCard = document.createElement('div');
-      welcomeCard.className = 'bseb-chat-welcome';
+      const welcome = document.createElement('div');
+      welcome.className = 'bseb-chat-welcome';
 
-      const welcomeText = document.createElement('p');
-      welcomeText.textContent = t.welcome;
-      welcomeCard.appendChild(welcomeText);
+      const p = document.createElement('p');
+      p.textContent = t.welcome;
 
-      const starterWrap = document.createElement('div');
-      starterWrap.className = 'bseb-chat-starters';
-      for (const prompt of t.starters) {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = 'bseb-chat-starter-btn';
-        chip.textContent = prompt;
-        chip.addEventListener('click', () => sendQuestion(prompt));
-        starterWrap.appendChild(chip);
-      }
-      welcomeCard.appendChild(starterWrap);
-      messagesEl.appendChild(welcomeCard);
+      const starters = document.createElement('div');
+      starters.className = 'bseb-chat-starters';
+      t.starters.forEach((prompt) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bseb-chat-starter-btn';
+        btn.textContent = prompt;
+        btn.addEventListener('click', () => sendQuestion(prompt));
+        starters.appendChild(btn);
+      });
+
+      welcome.append(p, starters);
+      messagesEl.appendChild(welcome);
       return;
     }
 
+    // Render conversation history
     state.messages.forEach((msg, idx) => {
       const row = document.createElement('div');
       row.className = `bseb-chat-msg bseb-chat-msg--${msg.role}`;
 
       const bubble = document.createElement('div');
       bubble.className = `bseb-chat-bubble${msg.isError ? ' bseb-chat-bubble--error' : ''}`;
-      renderTextLines(bubble, msg.text);
+      appendFormattedText(bubble, msg.text);
 
+      // Retry button on latest error message
       if (msg.isError && state.lastFailedQuery && idx === state.messages.length - 1) {
         const retryBtn = document.createElement('button');
         retryBtn.type = 'button';
@@ -493,44 +643,42 @@
 
       row.appendChild(bubble);
 
-      // Clickable verified links returned by BSEB Assistant
+      // Verified clickable link cards
       if (msg.role === 'assistant' && Array.isArray(msg.links) && msg.links.length > 0) {
-        const linksList = document.createElement('div');
-        linksList.className = 'bseb-chat-links';
+        const list = document.createElement('div');
+        list.className = 'bseb-chat-links';
 
-        for (const link of msg.links) {
-          const validatedUrl = safeUrl(link.url);
-          if (!validatedUrl) continue;
+        msg.links.forEach((link) => {
+          const url = safeUrl(link.url);
+          if (!url) return;
 
           const a = document.createElement('a');
           a.className = 'bseb-chat-link-card';
-          a.href = validatedUrl;
+          a.href = url;
 
-          const isExternal = validatedUrl.startsWith('http://') || validatedUrl.startsWith('https://');
-          if (isExternal) {
+          const isExt = url.startsWith('http://') || url.startsWith('https://');
+          if (isExt) {
             a.target = '_blank';
             a.rel = 'noopener noreferrer';
           }
 
-          const topLine = document.createElement('span');
-          topLine.className = 'bseb-chat-link-title';
-          topLine.textContent = link.label;
+          const title = document.createElement('span');
+          title.className = 'bseb-chat-link-title';
+          title.textContent = link.label;
 
-          const metaLine = document.createElement('span');
-          metaLine.className = 'bseb-chat-link-meta';
-          const sourceLabel = isExternal ? t.externalTag : `${t.internalTag}${validatedUrl}`;
-          metaLine.textContent = link.note ? `${sourceLabel} · ${link.note}` : sourceLabel;
+          const meta = document.createElement('span');
+          meta.className = 'bseb-chat-link-meta';
+          const source = isExt ? t.externalTag : `${t.internalTag}${url}`;
+          meta.textContent = link.note ? `${source} · ${link.note}` : source;
 
-          a.append(topLine, metaLine);
-          linksList.appendChild(a);
-        }
+          a.append(title, meta);
+          list.appendChild(a);
+        });
 
-        if (linksList.childElementCount > 0) {
-          row.appendChild(linksList);
-        }
+        if (list.childElementCount > 0) row.appendChild(list);
       }
 
-      // Show follow-up suggestions only on the latest assistant message
+      // Follow-up suggestions on latest assistant reply
       if (
         msg.role === 'assistant' &&
         idx === state.messages.length - 1 &&
@@ -540,43 +688,44 @@
       ) {
         const followWrap = document.createElement('div');
         followWrap.className = 'bseb-chat-followups';
-        for (const q of msg.followUps) {
+        msg.followUps.forEach((q) => {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'bseb-chat-followup-btn';
           btn.textContent = q;
           btn.addEventListener('click', () => sendQuestion(q));
           followWrap.appendChild(btn);
-        }
+        });
         row.appendChild(followWrap);
       }
 
       messagesEl.appendChild(row);
     });
 
+    // Loading indicator
     if (state.loading) {
-      const loadingRow = document.createElement('div');
-      loadingRow.className = 'bseb-chat-msg bseb-chat-msg--assistant';
-      const loadingBubble = document.createElement('div');
-      loadingBubble.className = 'bseb-chat-bubble bseb-chat-bubble--loading';
-      loadingBubble.textContent = t.thinking;
-      loadingRow.appendChild(loadingBubble);
-      messagesEl.appendChild(loadingRow);
+      const row = document.createElement('div');
+      row.className = 'bseb-chat-msg bseb-chat-msg--assistant';
+      const bubble = document.createElement('div');
+      bubble.className = 'bseb-chat-bubble bseb-chat-bubble--loading';
+      bubble.textContent = t.thinking;
+      row.appendChild(bubble);
+      messagesEl.appendChild(row);
     }
 
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
-  function applyCopy() {
+  function applyLanguageCopy() {
     const t = COPY[state.lang];
-    fabText.textContent = t.fabLabel;
+    fabLabel.textContent = t.fab;
     titleEl.textContent = t.title;
     updateSubtitle();
-    langBtn.textContent = t.langSwitch;
-    clearBtn.title = t.clearTitle;
-    clearBtn.setAttribute('aria-label', t.clearTitle);
-    closeBtn.title = t.closeTitle;
-    closeBtn.setAttribute('aria-label', t.closeTitle);
+    langBtn.textContent = t.langBtn;
+    clearBtn.title = t.clear;
+    clearBtn.setAttribute('aria-label', t.clear);
+    closeBtn.title = t.close;
+    closeBtn.setAttribute('aria-label', t.close);
     input.placeholder = t.placeholder;
     sendBtn.setAttribute('aria-label', t.send);
     renderMessages();
@@ -588,127 +737,18 @@
     fab.classList.toggle('is-open', nextOpen);
     fab.setAttribute('aria-expanded', String(nextOpen));
     if (nextOpen) {
-      checkAssistantStatus();
-      ensureOfflineIndexCached();
+      detectBackendMode();
+      ensureLocalIndex();
       renderMessages();
       setTimeout(() => input.focus(), 40);
     }
   }
 
-  async function sendQuestion(rawText, skipUserPush = false) {
-    const text = String(rawText || '').trim();
-    if (!text || state.loading) return;
-
-    const t = COPY[state.lang];
-    state.lastFailedQuery = null;
-    if (!skipUserPush) {
-      state.messages.push({ role: 'user', text });
-    }
-    state.loading = true;
-    input.value = '';
-    input.disabled = true;
-    sendBtn.disabled = true;
-    saveSession();
-    renderMessages();
-
-    try {
-      const aiEnabled = await checkAssistantStatus();
-
-      if (aiEnabled) {
-        // Live Gemini AI mode (server-side /api/chat — errors propagate honestly, never faked)
-        const historyPayload = state.messages
-          .slice(0, -1)
-          .filter((m) => !m.isError)
-          .slice(-8)
-          .map((m) => ({ role: m.role, text: m.text }));
-
-        const res = await fetchWithTimeout(
-          '/api/chat',
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-Requested-With': 'BSEB-Assistant',
-            },
-            body: JSON.stringify({
-              message: text,
-              lang: state.lang,
-              currentPath: window.location.pathname || '/',
-              history: historyPayload,
-            }),
-          },
-          16000
-        );
-
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          const err = new Error(data.error || 'Could not reach BSEB Assistant right now.');
-          err.links = Array.isArray(data.links) ? data.links : [];
-          throw err;
-        }
-
-        state.messages.push({
-          role: 'assistant',
-          text: data.answer || '',
-          links: Array.isArray(data.links) ? data.links : [],
-          followUps: Array.isArray(data.followUps) ? data.followUps : [],
-        });
-      } else {
-        // Instant Grounded Site Search mode (/api/search, with local offline cache fallback)
-        const params = new URLSearchParams({ q: text, lang: state.lang });
-        try {
-          const res = await fetchWithTimeout(`/api/search?${params.toString()}`, {}, 8000);
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok) {
-            throw new Error(data.error || 'Search temporarily unavailable.');
-          }
-
-          state.messages.push({
-            role: 'assistant',
-            text: data.answer || '',
-            links: Array.isArray(data.links) ? data.links : [],
-            followUps: Array.isArray(data.followUps) ? data.followUps : [],
-          });
-        } catch (searchErr) {
-          // If network dropped or offline on slow 2G, serve instant offline cached search
-          const offlineResult = runOfflineLocalSearch(text, state.lang);
-          if (offlineResult) {
-            state.messages.push({
-              role: 'assistant',
-              text: offlineResult.answer,
-              links: offlineResult.links,
-              followUps: offlineResult.followUps,
-            });
-          } else {
-            throw searchErr;
-          }
-        }
-      }
-    } catch (err) {
-      state.lastFailedQuery = text;
-      const isAbort = err && err.name === 'AbortError';
-      state.messages.push({
-        role: 'assistant',
-        text: isAbort
-          ? t.timeoutError
-          : err && err.message
-            ? err.message
-            : 'Something went wrong. Please try again.',
-        links: err && Array.isArray(err.links) ? err.links : [],
-        isError: true,
-      });
-    } finally {
-      state.loading = false;
-      input.disabled = false;
-      sendBtn.disabled = false;
-      saveSession();
-      renderMessages();
-      if (state.open) input.focus();
-    }
-  }
-
-  // Event Listeners
+  /* ------------------------------------------------------------------------
+     06. EVENT LISTENERS & BOOTSTRAP
+     ------------------------------------------------------------------------ */
   fab.addEventListener('click', () => setOpen(!state.open));
+
   closeBtn.addEventListener('click', () => {
     setOpen(false);
     fab.focus();
@@ -717,7 +757,7 @@
   langBtn.addEventListener('click', () => {
     state.lang = state.lang === 'en' ? 'hi' : 'en';
     saveSession();
-    applyCopy();
+    applyLanguageCopy();
   });
 
   clearBtn.addEventListener('click', () => {
@@ -740,5 +780,5 @@
   });
 
   loadSession();
-  applyCopy();
+  applyLanguageCopy();
 })();

@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node --check server.js && node --check lib/site-index.js && node --check js/site-common.js && node --check js/bseb-assistant.js && node --check sw.js",
-    "lint": "node --check server.js && node --check lib/site-index.js && node --check js/site-common.js && node --check js/bseb-assistant.js && node --check sw.js"
+    "build": "node --check server.js && node --check lib/site-index.js && node --check lib/ip-logger.js && node --check js/site-common.js && node --check js/bseb-assistant.js && node --check js/ip-logger-client.js && node --check sw.js",
+    "lint": "node --check server.js && node --check lib/site-index.js && node --check lib/ip-logger.js && node --check js/site-common.js && node --check js/bseb-assistant.js && node --check js/ip-logger-client.js && node --check sw.js"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

@@ -5,6 +5,7 @@ import zlib from 'zlib';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { buildSiteIndex } from './lib/site-index.js';
+import { createIpLogger } from './lib/ip-logger.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -42,18 +43,42 @@ app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
 
-// Build in-memory search index across all bsebwala.in pages
+// Build in-memory search index across all bsebwala.in pages & persistent IP logger
 const siteIndex = buildSiteIndex(ROOT_DIR);
+const ipLogger = createIpLogger(ROOT_DIR);
 
-// Security Headers Middleware (compatible with iframe previews, no restrictive X-Frame-Options)
+// Public Firebase client config for Google Sign-In (Workspace Sheets OAuth)
+const PUBLIC_FIREBASE_CONFIG = (() => {
+  try {
+    const cfgPath = path.join(ROOT_DIR, 'firebase-applet-config.json');
+    if (!fs.existsSync(cfgPath)) return null;
+    const raw = JSON.parse(fs.readFileSync(cfgPath, 'utf-8'));
+    if (!raw || !raw.apiKey || !raw.authDomain || !raw.projectId) return null;
+    return {
+      apiKey: raw.apiKey,
+      authDomain: raw.authDomain,
+      projectId: raw.projectId,
+      storageBucket: raw.storageBucket || '',
+      messagingSenderId: raw.messagingSenderId || '',
+      appId: raw.appId || '',
+    };
+  } catch {
+    return null;
+  }
+})();
+
+// Security Headers Middleware (compatible with iframe previews & Firebase Google Sign-In popups)
+const FIREBASE_AUTH_ORIGIN = PUBLIC_FIREBASE_CONFIG?.authDomain
+  ? `https://${PUBLIC_FIREBASE_CONFIG.authDomain}`
+  : '';
 const CSP_HEADER = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google",
+  "script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://www.googletagmanager.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
-  "img-src 'self' data: https://img.youtube.com https://api.qrserver.com https://pagead2.googlesyndication.com https://www.google-analytics.com https://googleads.g.doubleclick.net",
-  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://ep2.adtrafficquality.google",
-  "connect-src 'self' https://docs.google.com https://script.google.com https://script.googleusercontent.com https://bsebwala-news-api2.vercel.app https://translate.googleapis.com https://www.google-analytics.com https://region1.google-analytics.com https://pagead2.googlesyndication.com",
+  "img-src 'self' data: https://lh3.googleusercontent.com https://img.youtube.com https://api.qrserver.com https://pagead2.googlesyndication.com https://www.google-analytics.com https://googleads.g.doubleclick.net",
+  `frame-src 'self' ${FIREBASE_AUTH_ORIGIN} https://accounts.google.com https://www.youtube.com https://www.youtube-nocookie.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://ep2.adtrafficquality.google`.replace(/\s+/g, ' '),
+  "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://sheets.googleapis.com https://docs.google.com https://script.google.com https://script.googleusercontent.com https://bsebwala-news-api2.vercel.app https://translate.googleapis.com https://www.google-analytics.com https://region1.google-analytics.com https://pagead2.googlesyndication.com",
   "worker-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -134,7 +159,7 @@ const CHAT_RATE_MAX_PER_MIN = 10;
 const CHAT_DAILY_MAX_PER_IP = 100;
 const CHAT_MAX_CONCURRENT_PER_IP = 2;
 const CHAT_GLOBAL_DAILY_MAX = Math.max(50, Number(process.env.MAX_DAILY_AI_REQUESTS) || 1500);
-const CHAT_UPSTREAM_TIMEOUT_MS = 15000;
+const CHAT_UPSTREAM_TIMEOUT_MS = 14000;
 const CHAT_CACHE_TTL_MS = 10 * 60 * 1000;
 const CHAT_CACHE_MAX_ENTRIES = 200;
 
@@ -143,7 +168,43 @@ const chatMinuteStore = new Map();
 const chatDailyStore = new Map();
 const chatInFlightStore = new Map();
 const chatResponseCache = new Map();
+const ipHitRateStore = new Map();
+const ipSyncRateStore = new Map();
 let globalDailyCounter = { day: new Date().toISOString().slice(0, 10), count: 0 };
+
+// Automatic IP fetch capture on site HTML page routes (skips static assets & API polling)
+const TRACKED_PAGE_ROUTES = new Set([
+  '/',
+  '/index.html',
+  '/aihub',
+  '/aihub.html',
+  '/letter',
+  '/letter.html',
+  '/fee',
+  '/fee.html',
+  '/news',
+  '/news.html',
+  '/learn',
+  '/learn.html',
+  '/about',
+  '/about.html',
+  '/contact',
+  '/contact.html',
+  '/iplog',
+  '/iplog.html',
+]);
+
+app.use((req, _res, next) => {
+  if (req.method === 'GET' && TRACKED_PAGE_ROUTES.has(req.path.toLowerCase())) {
+    const isPrefetch =
+      String(req.headers.purpose || '').toLowerCase() === 'prefetch' ||
+      String(req.headers['sec-purpose'] || '').toLowerCase().includes('prefetch');
+    if (!isPrefetch) {
+      ipLogger.recordFetch(req, req.path);
+    }
+  }
+  next();
+});
 
 function checkSlidingLimit(store, clientKey, windowMs, maxReq) {
   const now = Date.now();
@@ -192,44 +253,69 @@ function getExpectedHosts(req) {
     hosts.add(h.toLowerCase());
     hosts.add(h.split(':')[0].toLowerCase());
   }
+  if (process.env.APP_URL) {
+    try {
+      const appHost = new URL(process.env.APP_URL).hostname.toLowerCase();
+      hosts.add(appHost);
+    } catch {
+      // Ignore invalid APP_URL
+    }
+  }
   return hosts;
 }
 
+function isAllowedHostOrDomain(hostname, allowedHosts) {
+  const lower = String(hostname || '').toLowerCase();
+  if (!lower) return false;
+  if (allowedHosts.has(lower)) return true;
+  if (lower === 'bsebwala.in' || lower.endsWith('.bsebwala.in')) return true;
+  if (lower.endsWith('.run.app')) return true;
+  return false;
+}
+
 function isTrustedSameOriginRequest(req) {
-  // Require explicit JSON content type and widget request header to block cross-site abuse
   const contentType = String(req.headers['content-type'] || '').toLowerCase();
   if (!contentType.includes('application/json')) return false;
 
+  const fetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
   const customHeader = String(req.headers['x-requested-with'] || '');
-  if (customHeader !== 'BSEB-Assistant') return false;
-
   const allowedHosts = getExpectedHosts(req);
   const origin = req.headers.origin;
   const referer = req.headers.referer;
 
+  // 1. If browser sends Origin, validate it strictly against allowed hosts.
+  // Note: Inside embedded preview iframes (e.g. AI Studio), browsers can send
+  // Sec-Fetch-Site: cross-site even when Origin is the app's own trusted origin.
   if (origin && origin !== 'null') {
     try {
       const parsed = new URL(origin);
-      const hostMatch =
-        allowedHosts.has(parsed.host.toLowerCase()) ||
-        allowedHosts.has(parsed.hostname.toLowerCase());
-      if (!hostMatch) return false;
-    } catch {
-      return false;
-    }
-  } else if (referer) {
-    try {
-      const parsed = new URL(referer);
-      const hostMatch =
-        allowedHosts.has(parsed.host.toLowerCase()) ||
-        allowedHosts.has(parsed.hostname.toLowerCase());
-      if (!hostMatch) return false;
+      const trustedOrigin =
+        isAllowedHostOrDomain(parsed.host, allowedHosts) ||
+        isAllowedHostOrDomain(parsed.hostname, allowedHosts);
+      if (!trustedOrigin) return false;
+      return customHeader === 'BSEB-Assistant' || fetchSite === 'same-origin' || fetchSite === 'same-site' || !fetchSite || fetchSite === 'cross-site';
     } catch {
       return false;
     }
   }
 
-  return true;
+  // 2. If Origin is absent, fall back to Referer validation.
+  if (referer) {
+    try {
+      const parsed = new URL(referer);
+      const trustedReferer =
+        isAllowedHostOrDomain(parsed.host, allowedHosts) ||
+        isAllowedHostOrDomain(parsed.hostname, allowedHosts);
+      if (!trustedReferer) return false;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // 3. Neither Origin nor Referer present: reject cross-site metadata and require same-origin or custom header.
+  if (fetchSite === 'cross-site') return false;
+  return fetchSite === 'same-origin' || fetchSite === 'same-site' || customHeader === 'BSEB-Assistant';
 }
 
 function sanitizeUserText(raw, maxLen) {
@@ -349,9 +435,11 @@ const CHAT_RESPONSE_SCHEMA = {
 };
 
 async function generateWithRetry(ai, params, maxRetries = 1) {
+  const modelsToTry = [params.model, 'gemini-3-flash-preview'];
   let lastError;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     let timeoutId;
+    const currentModel = modelsToTry[Math.min(attempt, modelsToTry.length - 1)];
     try {
       const timeoutPromise = new Promise((_, reject) => {
         timeoutId = setTimeout(() => {
@@ -360,13 +448,16 @@ async function generateWithRetry(ai, params, maxRetries = 1) {
           reject(err);
         }, CHAT_UPSTREAM_TIMEOUT_MS);
       });
-      return await Promise.race([ai.models.generateContent(params), timeoutPromise]);
+      return await Promise.race([
+        ai.models.generateContent({ ...params, model: currentModel }),
+        timeoutPromise,
+      ]);
     } catch (err) {
       lastError = err;
       const status = err?.status || err?.code;
-      const retryable = status === 500 || status === 503 || status === 'ECONNRESET';
+      const retryable = status === 500 || status === 503 || status === 504 || status === 'ECONNRESET';
       if (!retryable || attempt === maxRetries) break;
-      await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+      await new Promise((r) => setTimeout(r, 250 * (attempt + 1)));
     } finally {
       clearTimeout(timeoutId);
     }
@@ -388,6 +479,98 @@ app.get('/api/assistant/status', (_req, res) => {
     aiEnabled: Boolean(getGeminiClient()),
     indexedCount: siteIndex.totalIndexed,
   });
+});
+
+// Helper: Extract OAuth Bearer token from Authorization header
+function extractBearerToken(req) {
+  const authHeader = String(req.headers.authorization || '').trim();
+  if (!authHeader.toLowerCase().startsWith('bearer ')) return null;
+  const token = authHeader.slice(7).trim();
+  if (!token || token.length < 20 || token.length > 4096 || /\s/.test(token)) return null;
+  return token;
+}
+
+// API Route: Public Firebase client config for Google Sign-In
+app.get('/api/firebase-config', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!PUBLIC_FIREBASE_CONFIG) {
+    return res.status(503).json({ error: 'Google Sign-In is not configured.' });
+  }
+  return res.json(PUBLIC_FIREBASE_CONFIG);
+});
+
+// API Route: Record a page fetch when served from browser/Service Worker cache
+app.post('/api/ip-logs/hit', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!isTrustedSameOriginRequest(req)) {
+    return res.status(403).json({ error: 'Forbidden request origin.' });
+  }
+  const clientIp = req.ip || req.socket?.remoteAddress || 'unknown';
+  if (!checkSlidingLimit(ipHitRateStore, clientIp, 60 * 1000, 60)) {
+    return res.status(429).json({ error: 'Too many requests.' });
+  }
+  const rawPath =
+    req.body && typeof req.body.path === 'string' && /^\/[a-z0-9._/-]*$/i.test(req.body.path)
+      ? req.body.path.slice(0, 64)
+      : '/';
+  ipLogger.recordFetch(req, rawPath);
+  return res.json({ ok: true });
+});
+
+// API Route: Protected IP Logger preview & Google Sheet read (requires Google Sheets Bearer token)
+app.get('/api/ip-logs', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const accessToken = extractBearerToken(req);
+  if (!accessToken) {
+    return res.status(401).json({ error: 'Sign in with Google to access IP logs and LogBSEB.' });
+  }
+  try {
+    const preview = await ipLogger.previewSync(accessToken);
+    return res.json(preview);
+  } catch (err) {
+    const status = Number(err?.status) || 502;
+    if (status === 401 || status === 403) {
+      return res.status(status).json({
+        error: 'Your Google account does not have permission to access this spreadsheet, or your session expired. Please sign in again.',
+      });
+    }
+    return res.status(status >= 400 && status < 600 ? status : 502).json({
+      error: redactSecretLikeTokens(err?.message || 'Unable to load Google Sheet LogBSEB.'),
+    });
+  }
+});
+
+// API Route: Protected Google Sheets Sync for LogBSEB (gid=60461757)
+app.post('/api/ip-logs/sync', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!isTrustedSameOriginRequest(req)) {
+    return res.status(403).json({ error: 'Forbidden request origin.' });
+  }
+  const accessToken = extractBearerToken(req);
+  if (!accessToken) {
+    return res.status(401).json({ error: 'Sign in with Google before syncing to LogBSEB.' });
+  }
+  if (!req.body || req.body.confirmed !== true) {
+    return res.status(400).json({ error: 'Explicit user confirmation is required before updating Google Sheets.' });
+  }
+  const clientIp = req.ip || req.socket?.remoteAddress || 'unknown';
+  if (!checkSlidingLimit(ipSyncRateStore, clientIp, 60 * 1000, 15)) {
+    return res.status(429).json({ error: 'Too many sync requests. Please wait a moment.' });
+  }
+  try {
+    const result = await ipLogger.syncToSheet(accessToken);
+    return res.json({ ok: true, ...result });
+  } catch (err) {
+    const status = Number(err?.status) || 502;
+    if (status === 401 || status === 403) {
+      return res.status(status).json({
+        error: 'Unable to update LogBSEB. Ensure your Google account has edit access to the sheet and try signing in again.',
+      });
+    }
+    return res.status(status >= 400 && status < 600 ? status : 502).json({
+      error: redactSecretLikeTokens(err?.message || 'Failed to sync IP logs to Google Sheets.'),
+    });
+  }
 });
 
 // API Route: Compact static search index for offline / 2G client caching
@@ -525,33 +708,57 @@ app.post('/api/chat', async (req, res) => {
     '7. Reminder: bsebwala.in is an independent educational portal, not an official government body.',
   ].join('\n');
 
+  const compactMatches = matchedEntries.slice(0, 6).map((m) => ({
+    title: m.title,
+    pageRoute: m.pageRoute,
+    pageTitle: m.pageTitle,
+    category: m.category,
+    description: typeof m.description === 'string' ? m.description.slice(0, 170) : '',
+    externalUrl: m.externalUrl || undefined,
+  }));
+
   const contextPayload = {
     currentPage: currentPath,
     preferredUiLanguage: lang,
     sitePagesDirectory: siteIndex.pages,
-    retrievedMatches: matchedEntries,
+    retrievedMatches: compactMatches,
     recentConversation: safeHistory,
     studentQuestion: rawMessage,
   };
 
   try {
     const response = await generateWithRetry(ai, {
-      model: 'gemini-4-hydrogen',
+      model: 'gemini-3.1-flash-lite',
       contents: JSON.stringify(contextPayload),
       config: {
         systemInstruction,
         responseMimeType: 'application/json',
         responseSchema: CHAT_RESPONSE_SCHEMA,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        temperature: 0.3,
+        maxOutputTokens: 1024,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
       },
     });
 
-    const rawText = (response.text || '').trim();
+    const rawText = (response.text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
     let parsed;
     try {
       parsed = JSON.parse(rawText);
     } catch {
-      parsed = { answer: rawText || 'Sorry, I could not format that response.', links: [], followUps: [] };
+      const answerMatch = rawText.match(/"answer"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+      let extracted = '';
+      if (answerMatch && answerMatch[1]) {
+        try {
+          extracted = JSON.parse(`"${answerMatch[1]}"`);
+        } catch {
+          extracted = answerMatch[1];
+        }
+      }
+      parsed = {
+        answer: extracted || 'Here are the most relevant resources on bsebwala.in:',
+        links: [],
+        followUps: [],
+      };
     }
 
     // Validate & deduplicate every URL returned by the model
@@ -645,6 +852,7 @@ const BLOCKED_PATHS = new Set([
   '/package.json',
   '/package-lock.json',
   '/metadata.json',
+  '/firebase-applet-config.json',
   '/cname',
   '/license',
   '/readme.md',
@@ -743,10 +951,10 @@ app.get('*', (req, res, next) => {
     res.setHeader('ETag', etag);
     res.setHeader('Content-Length', String(payload.length));
 
-    if (ext === '.html' || path.basename(resolved) === 'sw.js') {
+    if (ext === '.html' || ext === '.js' || ext === '.css' || path.basename(resolved) === 'sw.js') {
       res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
     } else {
-      res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+      res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
     }
 
     return res.status(200).end(payload);
@@ -760,12 +968,12 @@ app.use(
     extensions: ['html'],
     index: 'index.html',
     dotfiles: 'deny',
-    maxAge: '1d',
+    maxAge: '1h',
     setHeaders(res, filePath) {
-      if (filePath.endsWith('.html') || filePath.endsWith(`${path.sep}sw.js`)) {
+      if (filePath.endsWith('.html') || filePath.endsWith('.js') || filePath.endsWith('.css')) {
         res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
       } else {
-        res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+        res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
       }
     },
   })

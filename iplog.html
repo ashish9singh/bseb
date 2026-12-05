@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>IP Logger &amp; Google Sheets Sync — BSEB Portal Hub</title>
+  <meta name="description" content="Visitor IP fetch logger synced to Google Sheet LogBSEB (gid=60461757) for BSEB Portal Hub.">
+  <meta name="robots" content="noindex, nofollow">
+
+  <link rel="stylesheet" href="style.css?v=6">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" data-async-font="1">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+</head>
+<body id="iplog-page">
+
+  <!-- =================== HEADER =================== -->
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a href="/" class="brand">
+        <div class="mark">BB</div>
+        <span class="full">BSEB Portal Hub</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="/">Home</a>
+        <a href="/aihub">AIHub</a>
+        <a href="/letter">Letter</a>
+        <a href="/fee">Fee</a>
+        <a href="/news">News</a>
+        <a href="/learn">Videos</a>
+        <a href="/about">About</a>
+        <a href="/contact">Contact</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-btn" id="themeToggle" type="button" title="Toggle dark mode" aria-label="Toggle dark mode">🌙</button>
+        <button class="icon-btn menu-toggle-btn" id="menuToggle" type="button" aria-label="Open Menu" aria-expanded="false">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap iplog-main">
+    <section class="iplog-header">
+      <div>
+        <h1>Site IP Logger</h1>
+        <p>Automatically records visitor IP address, last fetch time, and total fetches across BSEB Portal Hub, ready to sync to your Google Sheet.</p>
+      </div>
+      <div class="iplog-target-meta">
+        <div><span>Sheet</span><strong>LogBSEB</strong></div>
+        <div><span>GID</span><strong class="iplog-mono">60461757</strong></div>
+        <div>
+          <span>Spreadsheet</span>
+          <a href="https://docs.google.com/spreadsheets/d/1cjcqNGr7nDOP29VLc8EacRBaQx1o3ve60xZVJCMVt1M/edit#gid=60461757" target="_blank" rel="noopener noreferrer" class="iplog-sheet-link">Open in Google Sheets ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== GOOGLE SIGN-IN CARD =================== -->
+    <section id="ipAuthCard" class="iplog-auth-card">
+      <h2>Connect Google Sheets to view &amp; sync logs</h2>
+      <p>Sign in with the Google account that has edit access to spreadsheet <code class="iplog-mono">1cjcqNGr7nDOP29VLc8EacRBaQx1o3ve60xZVJCMVt1M</code>. Visitor IP logs are kept private until you sign in.</p>
+
+      <button type="button" id="googleSignInBtn" class="gsi-material-button">
+        <div class="gsi-material-button-state"></div>
+        <div class="gsi-material-button-content-wrapper">
+          <div class="gsi-material-button-icon">
+            <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="display: block;" aria-hidden="true">
+              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
+              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
+              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
+              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
+              <path fill="none" d="M0 0h48v48H0z"></path>
+            </svg>
+          </div>
+          <span class="gsi-material-button-contents">Sign in with Google</span>
+        </div>
+      </button>
+
+      <div id="ipAuthNotice" class="iplog-auth-notice" hidden role="alert"></div>
+    </section>
+
+    <!-- =================== AUTHENTICATED LOG WORKSPACE =================== -->
+    <section id="ipWorkspace" class="iplog-workspace" hidden>
+      <div class="iplog-toolbar">
+        <div class="iplog-account-info">
+          <strong id="ipUserEmail"></strong>
+          <span id="sheetMetaName">Target: LogBSEB (gid=60461757)</span>
+        </div>
+        <div class="iplog-toolbar-actions">
+          <button type="button" id="ipRefreshBtn" class="iplog-btn iplog-btn--secondary">Refresh</button>
+          <button type="button" id="ipSyncBtn" class="iplog-btn iplog-btn--primary">Sync to LogBSEB Sheet</button>
+          <button type="button" id="ipSignOutBtn" class="iplog-btn iplog-btn--ghost">Sign out</button>
+        </div>
+      </div>
+
+      <div id="ipStatusBanner" class="iplog-banner" hidden role="status" aria-live="polite"></div>
+
+      <div class="iplog-stats">
+        <div class="iplog-stat-box">
+          <span class="iplog-stat-label">Captured IPs (Server)</span>
+          <strong id="statCapturedIps" class="iplog-num">0</strong>
+        </div>
+        <div class="iplog-stat-box">
+          <span class="iplog-stat-label">Pending Sheet Updates</span>
+          <strong id="statPendingChanges" class="iplog-num">0</strong>
+        </div>
+        <div class="iplog-stat-box">
+          <span class="iplog-stat-label">Rows in LogBSEB</span>
+          <strong id="statSheetRows" class="iplog-num">0</strong>
+        </div>
+      </div>
+
+      <div class="iplog-tables-grid">
+        <div class="iplog-panel">
+          <div class="iplog-panel-head">
+            <h2>Captured Visitor Fetches</h2>
+            <span>Live server log</span>
+          </div>
+          <div class="iplog-table-wrap">
+            <table class="iplog-table">
+              <thead>
+                <tr>
+                  <th>IP Address</th>
+                  <th>Last Fetch Time</th>
+                  <th class="iplog-num">Total Fetches</th>
+                  <th>Sync State</th>
+                </tr>
+              </thead>
+              <tbody id="pendingLogsTbody">
+                <tr><td colspan="4" class="iplog-empty-cell">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="iplog-panel">
+          <div class="iplog-panel-head">
+            <h2>LogBSEB Sheet Rows</h2>
+            <span>Google Sheets (A:C)</span>
+          </div>
+          <div class="iplog-table-wrap">
+            <table class="iplog-table">
+              <thead>
+                <tr>
+                  <th>IP Address</th>
+                  <th>Last Fetch Time</th>
+                  <th class="iplog-num">Total Fetches</th>
+                </tr>
+              </thead>
+              <tbody id="sheetLogsTbody">
+                <tr><td colspan="3" class="iplog-empty-cell">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =================== CONFIRMATION MODAL BEFORE SHEET MUTATION =================== -->
+  <div id="syncConfirmModal" class="iplog-modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="syncConfirmSummary">
+    <div class="iplog-modal-card">
+      <h3 id="syncConfirmSummary">Confirm Google Sheet Update</h3>
+      <p>Review the changes below before updating your Google Sheet:</p>
+      <ul id="syncConfirmDetails" class="iplog-confirm-list"></ul>
+      <div class="iplog-modal-actions">
+        <button type="button" id="syncCancelBtn" class="iplog-btn iplog-btn--secondary">Cancel</button>
+        <button type="button" id="syncConfirmBtn" class="iplog-btn iplog-btn--primary">Confirm &amp; Update Sheet</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="wrap">
+      Disclaimer: BSEBWala is an independent educational informational portal and is not officially affiliated with the Bihar School Examination Board (BSEB) or any government body.
+      All information provided is for educational and informational purposes only. <br>© 2026 BSEBWala. All Rights Reserved.
+    </div>
+  </footer>
+
+  <script src="/js/site-common.js?v=6" defer></script>
+  <script type="module" src="/js/ip-logger-client.js?v=6"></script>
+</body>
+</html>

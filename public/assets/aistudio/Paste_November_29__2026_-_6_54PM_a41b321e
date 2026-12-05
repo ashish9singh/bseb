@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7625973314285149" crossorigin="anonymous"></script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>BPSC TRE Teacher Salary Calculator (Bihar) — BSEB Portal Hub</title>
+  <meta name="description" content="Calculate monthly Gross Pay, DA, HRA, Medical, CTA, automatic 10% NPS, GIS, September Professional Tax deduction, and Net In-Hand Salary for Bihar BPSC TRE Teachers.">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Default to Dark Theme if no preference is saved -->
+  <script>
+    try {
+      if (!localStorage.getItem("bseb-hub-theme")) {
+        localStorage.setItem("bseb-hub-theme", "dark");
+      }
+    } catch (e) {}
+  </script>
+
+  <!-- ========================================================================
+       UNIFIED STYLESHEET (Easily extractable to external style.css)
+       ------------------------------------------------------------------------
+       01. Design Tokens & Light/Dark Theme Palettes
+       02. Base Reset, Typography & Layout Containers
+       03. Sticky Glass Navigation Header & Mobile Drawer
+       04. Hero Banner, Live KPI Card & Notice Strip
+       05. TRE Salary Calculator Module (Can be moved to style.css)
+       06. Reference Rules, Footer & Responsive Breakpoints
+       ======================================================================== -->
+  <style>
+    /* ------------------------------------------------------------------------
+       01. DESIGN TOKENS & LIGHT/DARK THEME PALETTES
+       ------------------------------------------------------------------------ */
+    :root {
+      --bg:               #FDF6FF;
+      --surface:          #FFFFFF;
+      --surface-2:        #F4EBFF;
+      --border:           #E7D9F7;
+      --text:             #241A38;
+      --text-muted:       #6B5C82;
+      --primary:          #7B2FF7;
+      --primary-hover:    #6420D9;
+      --accent:           #FF6B9D;
+      --danger:           #E4572E;
+      --emerald:          #10B981;
+      --emerald-bg:       rgba(16, 185, 129, 0.12);
+      --c-secondary:      #2E9BFF;
+
+      --radius-sm:        8px;
+      --radius:           14px;
+      --radius-lg:        18px;
+      --radius-xl:        24px;
+      --radius-pill:      999px;
+
+      --shadow-sm:        0 2px 10px rgba(123, 47, 247, 0.05);
+      --shadow:           0 6px 20px rgba(123, 47, 247, 0.08);
+
+      --font-head:        'Geist', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+      --font-body:        'Geist', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+      --header-h:         66px;
+      color-scheme:       light;
+    }
+
+    :root[data-theme="dark"] {
+      --bg:               #09070F;
+      --surface:          #141020;
+      --surface-2:        #1C162E;
+      --border:           #2E244A;
+      --text:             #F8F6FF;
+      --text-muted:       #B8B0D4;
+      --primary:          #B98CFF;
+      --primary-hover:    #D4BCFF;
+      --accent:           #FF8AB8;
+      --danger:           #FF8A65;
+      --emerald:          #34D399;
+      --emerald-bg:       rgba(52, 211, 153, 0.15);
+      --c-secondary:      #5CB3FF;
+
+      --shadow-sm:        0 2px 10px rgba(0, 0, 0, 0.45);
+      --shadow:           0 8px 24px rgba(0, 0, 0, 0.55);
+      color-scheme:       dark;
+    }
+
+    /* ------------------------------------------------------------------------
+       02. BASE RESET, TYPOGRAPHY & LAYOUT CONTAINERS
+       ------------------------------------------------------------------------ */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      width: 100%;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--primary) 10%, transparent) 0%, transparent 42%),
+        radial-gradient(circle at 88% 14%, color-mix(in srgb, var(--accent) 8%, transparent) 0%, transparent 38%);
+      background-repeat: no-repeat;
+      color: var(--text);
+      font-family: var(--font-body);
+      line-height: 1.58;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: var(--font-head);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    button, input {
+      font: inherit;
+    }
+
+    main {
+      flex: 1;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 18px;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    /* ------------------------------------------------------------------------
+       03. STICKY GLASS NAVIGATION HEADER & MOBILE DRAWER
+       ------------------------------------------------------------------------ */
+    header.site-header {
+      position: sticky;
+      top: 10px;
+      z-index: 100;
+      width: min(1160px, calc(100% - 24px));
+      margin: 10px auto 0;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--surface) 80%, transparent);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-inner {
+      height: var(--header-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.06rem;
+      color: var(--text);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .brand .mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.88rem;
+      box-shadow: 0 4px 12px rgba(123, 47, 247, 0.35);
+    }
+
+    .main-nav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-left: 24px;
+      flex: 1;
+    }
+
+    .main-nav a {
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding-bottom: 5px;
+      position: relative;
+      white-space: nowrap;
+      transition: color 0.15s ease, transform 0.2s ease;
+    }
+
+    .main-nav a:hover,
+    .main-nav a.active {
+      color: var(--primary);
+    }
+
+    .main-nav a.active {
+      font-weight: 700;
+    }
+
+    .main-nav a.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 2.5px;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      border-radius: var(--radius-pill);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-pill);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-2);
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    .menu-toggle-btn {
+      display: none;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    /* ------------------------------------------------------------------------
+       04. HERO BANNER, LIVE KPI CARD & NOTICE STRIP
+       ------------------------------------------------------------------------ */
+    .hero {
+      padding: 36px 0 22px;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 30px;
+      align-items: center;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      margin-bottom: 12px;
+    }
+
+    .hero-eyebrow .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      animation: pulseRing 2s infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
+      70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .hero h1 {
+      font-size: clamp(1.85rem, 3.6vw, 2.65rem);
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--text) 25%, var(--primary) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      color: var(--text-muted);
+      margin-top: 10px;
+      font-size: 0.95rem;
+    }
+
+    .hero-panel {
+      border-radius: var(--radius-xl);
+      padding: 2px;
+      background: conic-gradient(from 180deg, var(--primary), var(--accent), var(--emerald), var(--primary));
+    }
+
+    .hero-panel-inner {
+      background: var(--surface);
+      border-radius: calc(var(--radius-xl) - 2px);
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hero-panel .big-num {
+      font-size: 2.15rem;
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--primary);
+    }
+
+    .hero-panel .big-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .hero-panel .mini-row {
+      display: flex;
+      gap: 20px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .hero-panel .mini-row div {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .hero-panel .mini-row strong {
+      display: block;
+      font-size: 1.08rem;
+      color: var(--text);
+    }
+
+    .notice-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 16px;
+      margin-bottom: 22px;
+      font-size: 0.84rem;
+      color: var(--text);
+    }
+
+    .notice-pill {
+      background: var(--primary);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 0.7rem;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    :root[data-theme="dark"] .notice-pill {
+      color: #09070F;
+    }
+
+    /* ------------------------------------------------------------------------
+       05. TRE SALARY CALCULATOR MODULE (Moveable directly to style.css)
+       ------------------------------------------------------------------------ */
+    .calculator-wrapper {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 28px;
+    }
+
+    .calculator-wrapper::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--c-secondary), var(--primary), var(--accent));
+    }
+
+    /* Cadre Quick Selector Bar */
+    .cadre-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .cadre-btn {
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: all 0.18s ease;
+    }
+
+    .cadre-btn strong {
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .cadre-btn span {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .cadre-btn:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    .cadre-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .cadre-btn.active strong,
+    .cadre-btn.active span {
+      color: inherit;
+    }
+
+    :root[data-theme="dark"] .cadre-btn.active {
+      color: #09070F;
+    }
+
+    /* Salary Month Toggle Bar (Regular vs September PT) */
+    .month-mode-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      margin-bottom: 20px;
+    }
+
+    .month-mode-label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .month-mode-hint {
+      font-weight: 500;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+
+    .month-toggle-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .month-btn {
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .month-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .month-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    :root[data-theme="dark"] .month-btn.active {
+      color: #09070F;
+    }
+
+    /* Two-Column Calculator Workspace */
+    .sal-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.95fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .sal-inputs-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .input-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .input-card-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--primary);
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .cadre-subtitle {
+      font-size: 0.75rem;
+      text-transform: none;
+      letter-spacing: normal;
+      color: var(--text-muted);
+    }
+
+    .field-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .sal-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .sal-field label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sal-field label .live-amt {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .sal-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .sal-prefix,
+    .sal-suffix {
+      position: absolute;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .sal-prefix { left: 12px; }
+    .sal-suffix { right: 12px; }
+
+    .sal-input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.92rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .sal-input.has-prefix { padding-left: 26px; }
+    .sal-input.has-suffix { padding-right: 28px; }
+
+    .sal-input:focus {
+      border-color: var(--primary);
+    }
+
+    .sal-input[readonly] {
+      background: var(--surface-2);
+      color: var(--primary);
+      cursor: not-allowed;
+    }
+
+    .field-note {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .pt-divider-box {
+      border-top: 1px dashed var(--border);
+      padding-top: 12px;
+    }
+
+    .quick-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .q-pill {
+      font-size: 0.71rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .q-pill:hover,
+    .q-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    :root[data-theme="dark"] .q-pill:hover,
+    :root[data-theme="dark"] .q-pill.active {
+      color: #09070F;
+    }
+
+    /* Live Payslip Output Panel */
+    .payslip-panel {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: sticky;
+      top: calc(var(--header-h) + 22px);
+    }
+
+    .net-hero-card {
+      background: var(--surface);
+      border: 1.5px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 16px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .net-hero-card .lbl {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .net-hero-card .net-val {
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: var(--primary);
+      line-height: 1.15;
+      margin: 4px 0;
+    }
+
+    .net-hero-card .cadre-tag {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 3px 11px;
+      border-radius: var(--radius-pill);
+      background: var(--emerald-bg);
+      color: var(--emerald);
+    }
+
+    .summary-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .sum-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .sum-box span {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .sum-box strong {
+      font-size: 1.08rem;
+      color: var(--text);
+    }
+
+    .sum-box.deduct strong {
+      color: var(--danger);
+    }
+
+    .slip-section-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+    }
+
+    .slip-subhead {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .slip-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+      font-size: 0.82rem;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .slip-line:last-child {
+      border-bottom: none;
+    }
+
+    .slip-line strong {
+      font-weight: 600;
+    }
+
+    .slip-line strong.deduct-val {
+      color: var(--danger);
+    }
+
+    .govt-nps-note {
+      background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .govt-nps-note strong {
+      color: var(--primary);
+      font-size: 0.86rem;
+    }
+
+    .slip-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-slip {
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .btn-slip:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .btn-slip.wa {
+      background: #25D366;
+      border-color: #25D366;
+      color: #FFFFFF;
+    }
+
+    .btn-slip.wa:hover {
+      background: #1EBE5D;
+      color: #FFFFFF;
+    }
+
+    /* ------------------------------------------------------------------------
+       06. REFERENCE RULES, FOOTER & RESPONSIVE BREAKPOINTS
+       ------------------------------------------------------------------------ */
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-bottom: 36px;
+    }
+
+    .rule-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .rule-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 3px;
+      background: var(--primary);
+    }
+
+    .rule-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+    }
+
+    .rule-card .r-icon {
+      font-size: 1.2rem;
+      line-height: 1;
+      margin-bottom: 2px;
+    }
+
+    .rule-card .r-title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .rule-card .r-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.48;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 26px 0;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      text-align: center;
+      line-height: 1.65;
+      margin-top: auto;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 920px) {
+      .header-inner {
+        flex-wrap: wrap;
+        height: auto;
+        padding: 10px 0;
+      }
+
+      .brand .full {
+        display: none;
+      }
+
+      .menu-toggle-btn {
+        display: flex;
+      }
+
+      .main-nav {
+        display: none;
+        width: 100%;
+        order: 4;
+        margin: 12px 0 0;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+        background: var(--surface-2);
+        padding: 12px;
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border);
+      }
+
+      .main-nav.open {
+        display: flex;
+      }
+
+      .main-nav a {
+        padding: 10px 14px;
+        border-radius: var(--radius-sm);
+        font-size: 0.98rem;
+      }
+
+      .main-nav a.active {
+        background: var(--surface);
+      }
+
+      .main-nav a.active::after {
+        display: none;
+      }
+
+      .hero {
+        grid-template-columns: 1fr;
+        gap: 18px;
+        padding: 24px 0 16px;
+      }
+
+      .cadre-bar {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .sal-grid,
+      .rules-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .payslip-panel {
+        position: static;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .wrap {
+        padding: 0 14px;
+      }
+
+      .calculator-wrapper {
+        padding: 16px;
+      }
+
+      .field-row-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ======================================================================
+       STICKY NAVIGATION HEADER
+       ====================================================================== -->
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a href="index.html" class="brand" aria-label="BSEB Portal Hub Home">
+        <div class="mark">BB</div>
+        <span class="full">BSEB Portal Hub</span>
+      </a>
+
+      <nav class="main-nav" id="mainNav">
+        <a href="index.html">Home</a>
+        <a href="aihub.html">AIHub</a>
+        <a href="letter.html">Letter</a>
+        <a href="fee.html">Fee</a>
+        <a href="salary.html" class="active">Salary</a>
+        <a href="news.html">News</a>
+        <a href="learn.html">Videos</a>
+        <a href="about.html">About</a>
+        <a href="contact.html">Contact</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-btn" id="themeToggle" title="Toggle dark mode" aria-label="Toggle dark mode">🌙</button>
+        <button class="icon-btn menu-toggle-btn" id="menuToggle" aria-label="Open Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- ====================================================================
+         HERO BANNER & LIVE SUMMARY CARD
+         ==================================================================== -->
+    <section class="hero">
+      <div>
+        <div class="hero-eyebrow">
+          <span class="live-dot"></span>
+          <span>Bihar Education Dept • BPSC TRE Pay Estimator</span>
+        </div>
+        <h1>TRE Teacher Salary Calculator</h1>
+        <p>
+          Calculate monthly Gross Pay, Dearness Allowance (DA), HRA, Medical, CTA, automatic 10% NPS deduction, GIS, September Professional Tax, and Net Payable In-Hand Salary for Bihar BPSC School Teachers.
+        </p>
+      </div>
+
+      <div class="hero-panel">
+        <div class="hero-panel-inner">
+          <div>
+            <div class="big-num" id="heroNetBadge">₹47,129</div>
+            <div class="big-label" id="heroNetLabel">Estimated Net In-Hand (Regular Month)</div>
+          </div>
+          <div class="mini-row">
+            <div><strong id="heroGrossMini">₹52,150</strong>Gross Salary</div>
+            <div><strong id="heroNpsMini">₹4,991</strong>10% NPS (Emp.)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="notice-bar">
+      <span class="notice-pill">BPSC TRE Formula</span>
+      <span><strong>Gross Pay</strong> = Basic + DA + HRA + Medical + CTA + Other  |  <strong>NPS</strong> = 10% of (Basic + DA)  |  <strong>September Month</strong> deducts Annual Bihar Professional Tax.</span>
+    </div>
+
+    <!-- ====================================================================
+         MAIN TRE SALARY CALCULATOR WORKSPACE
+         ==================================================================== -->
+    <section class="calculator-wrapper">
+      <!-- 1. Cadre Quick-Select Bar -->
+      <div class="cadre-bar" id="cadreBar">
+        <button type="button" class="cadre-btn" data-basic="25000" data-label="Class 1–5 (PRT)" onclick="selectCadre(this)">
+          <strong>Class 1–5 (PRT)</strong>
+          <span>Entry Basic: ₹25,000</span>
+        </button>
+        <button type="button" class="cadre-btn" data-basic="28000" data-label="Class 6–8 (Middle)" onclick="selectCadre(this)">
+          <strong>Class 6–8 (Middle)</strong>
+          <span>Entry Basic: ₹28,000</span>
+        </button>
+        <button type="button" class="cadre-btn active" data-basic="31000" data-label="Class 9–10 (TGT)" onclick="selectCadre(this)">
+          <strong>Class 9–10 (TGT)</strong>
+          <span>Entry Basic: ₹31,000</span>
+        </button>
+        <button type="button" class="cadre-btn" data-basic="32000" data-label="Class 11–12 (PGT)" onclick="selectCadre(this)">
+          <strong>Class 11–12 (PGT)</strong>
+          <span>Entry Basic: ₹32,000</span>
+        </button>
+      </div>
+
+      <!-- 2. Salary Month Switcher (Regular vs September PT) -->
+      <div class="month-mode-bar">
+        <div class="month-mode-label">
+          <span>📅 Salary Month:</span>
+          <span class="month-mode-hint" id="ptStatusHint">Standard Month (No Professional Tax)</span>
+        </div>
+        <div class="month-toggle-group">
+          <button type="button" class="month-btn active" id="btnRegMonth" onclick="setSalaryMonth('regular')">Regular Month (Oct–Aug)</button>
+          <button type="button" class="month-btn" id="btnSepMonth" onclick="setSalaryMonth('september')">September (With Professional Tax)</button>
+        </div>
+      </div>
+
+      <!-- 3. Inputs & Live Payslip Grid -->
+      <div class="sal-grid">
+        <!-- LEFT COLUMN: INPUT CONTROLS -->
+        <div class="sal-inputs-col">
+          <!-- Earnings Card -->
+          <div class="input-card">
+            <div class="input-card-title">
+              <span>1. Basic Pay & Allowances (Earnings)</span>
+              <span class="cadre-subtitle" id="cadreActiveLabel">Class 9–10 (TGT)</span>
+            </div>
+
+            <!-- Basic Pay & DA Rate -->
+            <div class="field-row-2">
+              <div class="sal-field">
+                <label for="basicPay"><span>Basic Pay (This Year)</span></label>
+                <div class="sal-input-wrap">
+                  <span class="sal-prefix">₹</span>
+                  <input type="number" id="basicPay" class="sal-input has-prefix" value="31000" min="0" step="100" oninput="onManualBasic()">
+                </div>
+                <div class="quick-pills">
+                  <button type="button" class="q-pill" onclick="applyIncrement(0)">Entry</button>
+                  <button type="button" class="q-pill" onclick="applyIncrement(1)">+1 Yr (+3%)</button>
+                  <button type="button" class="q-pill" onclick="applyIncrement(2)">+2 Yrs</button>
+                  <button type="button" class="q-pill" onclick="applyIncrement(3)">+3 Yrs</button>
+                </div>
+              </div>
+
+              <div class="sal-field">
+                <label for="daRate">
+                  <span>DA Rate (%)</span>
+                  <span class="live-amt" id="daPreview">₹18,910</span>
+                </label>
+                <div class="sal-input-wrap">
+                  <input type="number" id="daRate" class="sal-input has-suffix" value="61" min="0" max="200" step="1" oninput="calculateSalary()">
+                  <span class="sal-suffix">%</span>
+                </div>
+                <div class="quick-pills">
+                  <button type="button" class="q-pill" onclick="setVal('daRate', 55)">55%</button>
+                  <button type="button" class="q-pill" onclick="setVal('daRate', 58)">58%</button>
+                  <button type="button" class="q-pill" onclick="setVal('daRate', 61)">61%</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- HRA Rate & Medical Allowance -->
+            <div class="field-row-2">
+              <div class="sal-field">
+                <label for="hraRate">
+                  <span>HRA Rate (%)</span>
+                  <span class="live-amt" id="hraPreview">₹1,240</span>
+                </label>
+                <div class="sal-input-wrap">
+                  <input type="number" id="hraRate" class="sal-input has-suffix" value="4" min="0" max="50" step="0.5" oninput="calculateSalary()">
+                  <span class="sal-suffix">%</span>
+                </div>
+                <div class="quick-pills">
+                  <button type="button" class="q-pill" onclick="setVal('hraRate', 4)">4% Rural</button>
+                  <button type="button" class="q-pill" onclick="setVal('hraRate', 6)">6% Town</button>
+                  <button type="button" class="q-pill" onclick="setVal('hraRate', 8)">8% Patna</button>
+                  <button type="button" class="q-pill" onclick="setVal('hraRate', 16)">16%</button>
+                </div>
+              </div>
+
+              <div class="sal-field">
+                <label for="medicalAllow">
+                  <span>Medical Allowance</span>
+                  <span class="live-amt" id="medPreview">₹1,000</span>
+                </label>
+                <div class="sal-input-wrap">
+                  <span class="sal-prefix">₹</span>
+                  <input type="number" id="medicalAllow" class="sal-input has-prefix" value="1000" min="0" step="100" oninput="calculateSalary()">
+                </div>
+                <div class="quick-pills">
+                  <button type="button" class="q-pill" onclick="setVal('medicalAllow', 0)">₹0</button>
+                  <button type="button" class="q-pill" onclick="setVal('medicalAllow', 1000)">₹1,000 (Std)</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- CTA & Other Allowance -->
+            <div class="field-row-2">
+              <div class="sal-field">
+                <label for="ctaAllow">
+                  <span>CTA (Transport Allowance)</span>
+                  <span class="live-amt" id="ctaPreview">₹0</span>
+                </label>
+                <div class="sal-input-wrap">
+                  <span class="sal-prefix">₹</span>
+                  <input type="number" id="ctaAllow" class="sal-input has-prefix" value="0" min="0" step="100" oninput="calculateSalary()">
+                </div>
+                <div class="quick-pills">
+                  <button type="button" class="q-pill" onclick="setVal('ctaAllow', 0)">₹0 Rural</button>
+                  <button type="button" class="q-pill" onclick="setCtaWithDa(600)">₹600+DA</button>
+                  <button type="button" class="q-pill" onclick="setCtaWithDa(1500)">₹1500+DA</button>
+                </div>
+              </div>
+
+              <div class="sal-field">
+                <label for="otherAllow">
+                  <span>Other Allowance</span>
+                  <span class="live-amt" id="otherPreview">₹0</span>
+                </label>
+                <div class="sal-input-wrap">
+                  <span class="sal-prefix">₹</span>
+                  <input type="number" id="otherAllow" class="sal-input has-prefix" value="0" min="0" step="50" oninput="calculateSalary()">
+                </div>
+                <div class="quick-pills">
+                  <button type="button" class="q-pill" onclick="setVal('otherAllow', 0)">₹0</button>
+                  <button type="button" class="q-pill" onclick="setVal('otherAllow', 500)">₹500</button>
+                  <button type="button" class="q-pill" onclick="setVal('otherAllow', 1000)">₹1,000</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Deductions Card -->
+          <div class="input-card">
+            <div class="input-card-title">
+              <span>2. Deductions (NPS, GIS & September PT)</span>
+            </div>
+
+            <div class="field-row-2">
+              <div class="sal-field">
+                <label for="gisDeduct"><span>GIS Deduction (Group Insurance)</span></label>
+                <div class="sal-input-wrap">
+                  <span class="sal-prefix">₹</span>
+                  <input type="number" id="gisDeduct" class="sal-input has-prefix" value="30" min="0" step="10" oninput="calculateSalary()">
+                </div>
+                <div class="quick-pills">
+                  <button type="button" class="q-pill" onclick="setVal('gisDeduct', 0)">₹0</button>
+                  <button type="button" class="q-pill" onclick="setVal('gisDeduct', 30)">₹30 (Std)</button>
+                  <button type="button" class="q-pill" onclick="setVal('gisDeduct', 60)">₹60</button>
+                </div>
+              </div>
+
+              <div class="sal-field">
+                <label for="npsAutoDisplay"><span>NPS Employee Share (Auto 10%)</span></label>
+                <div class="sal-input-wrap">
+                  <span class="sal-prefix">₹</span>
+                  <input type="text" id="npsAutoDisplay" class="sal-input has-prefix" value="4,991" readonly>
+                </div>
+                <span class="field-note">Auto: 10% of (Basic + DA)</span>
+              </div>
+            </div>
+
+            <!-- September Professional Tax Input -->
+            <div class="sal-field pt-divider-box" id="ptFieldContainer" style="display: none;">
+              <label for="profTax">
+                <span>Professional Tax (September Annual Deduction)</span>
+                <span class="live-amt" id="ptSlabLabel">Auto Slab: ₹2,000</span>
+              </label>
+              <div class="sal-input-wrap">
+                <span class="sal-prefix">₹</span>
+                <input type="number" id="profTax" class="sal-input has-prefix" value="2000" min="0" step="100" oninput="onManualPt()">
+              </div>
+              <div class="quick-pills">
+                <button type="button" class="q-pill" onclick="autoCalcBiharPt()">Auto Bihar Slab</button>
+                <button type="button" class="q-pill" onclick="setManualPt(1000)">₹1,000 (₹3L–5L)</button>
+                <button type="button" class="q-pill" onclick="setManualPt(2000)">₹2,000 (₹5L–10L)</button>
+                <button type="button" class="q-pill" onclick="setManualPt(2500)">₹2,500 (>₹10L)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: LIVE PAYSLIP BREAKDOWN -->
+        <aside class="payslip-panel">
+          <div class="net-hero-card">
+            <div class="lbl">Net Payable Amount (In-Hand)</div>
+            <div class="net-val" id="netPayDisplay">₹47,129</div>
+            <div class="cadre-tag" id="slipCadreTag">TRE Teacher • Class 9–10 (TGT)</div>
+          </div>
+
+          <div class="summary-pair">
+            <div class="sum-box">
+              <span>Total Gross Pay</span>
+              <strong id="grossPayDisplay">₹52,150</strong>
+            </div>
+            <div class="sum-box deduct">
+              <span>Total Deductions</span>
+              <strong id="totalDeductDisplay">- ₹5,021</strong>
+            </div>
+          </div>
+
+          <div class="slip-section-box">
+            <div class="slip-subhead">Earnings Breakdown</div>
+            <div class="slip-line"><span>Basic Pay</span><strong id="slipBasic">₹31,000</strong></div>
+            <div class="slip-line"><span>Dearness Allowance (<span id="slipDaPct">61</span>%)</span><strong id="slipDa">₹18,910</strong></div>
+            <div class="slip-line"><span>House Rent Allowance (<span id="slipHraPct">4</span>%)</span><strong id="slipHra">₹1,240</strong></div>
+            <div class="slip-line"><span>Medical Allowance</span><strong id="slipMed">₹1,000</strong></div>
+            <div class="slip-line"><span>CTA (Transport)</span><strong id="slipCta">₹0</strong></div>
+            <div class="slip-line"><span>Other Allowance</span><strong id="slipOther">₹0</strong></div>
+          </div>
+
+          <div class="slip-section-box">
+            <div class="slip-subhead">Deductions Breakdown</div>
+            <div class="slip-line"><span>NPS Contribution (10% Basic + DA)</span><strong class="deduct-val" id="slipNps">- ₹4,991</strong></div>
+            <div class="slip-line"><span>GIS (Group Insurance)</span><strong class="deduct-val" id="slipGis">- ₹30</strong></div>
+            <div class="slip-line" id="slipPtRow" style="display: none;">
+              <span>Professional Tax (September)</span>
+              <strong class="deduct-val" id="slipPt">- ₹2,000</strong>
+            </div>
+          </div>
+
+          <div class="govt-nps-note">
+            <span>🏛️ Govt. NPS Share (14% Basic+DA):</span>
+            <strong id="govtNpsDisplay">₹6,987</strong>
+          </div>
+
+          <div class="slip-actions">
+            <button type="button" class="btn-slip" id="copySlipBtn" onclick="copySalarySlip()">📋 Copy Slip</button>
+            <button type="button" class="btn-slip wa" onclick="shareSalaryWhatsApp()">📤 Share on WhatsApp</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         PAY STRUCTURE & TAX REFERENCE NOTES
+         ==================================================================== -->
+    <section class="rules-grid">
+      <div class="rule-card">
+        <div class="r-icon">📐</div>
+        <div class="r-title">BPSC TRE Entry Basic Pay Structure</div>
+        <div class="r-desc">Primary (1–5): ₹25,000 | Middle (6–8): ₹28,000 | Secondary TGT (9–10): ₹31,000 | Senior Secondary PGT (11–12): ₹32,000 with 3% annual increment.</div>
+      </div>
+      <div class="rule-card">
+        <div class="r-icon">🧾</div>
+        <div class="r-title">Bihar Professional Tax (September Deduction)</div>
+        <div class="r-desc">Deducted annually in September based on annual gross income: ₹0 (up to ₹3L), ₹1,000 (₹3L–₹5L), ₹2,000 (₹5L–₹10L), and ₹2,500 (above ₹10L).</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================
+       GLOBAL FOOTER
+       ====================================================================== -->
+  <footer>
+    <div class="wrap">
+      Disclaimer: BSEBWala is an independent educational informational portal and is not officially affiliated with the Bihar School Examination Board (BSEB) or the Bihar Education Department. Calculations are for estimation purposes. <br>
+      © 2026 BSEBWala. Dedicated to educational empowerment and teacher support.
+    </div>
+  </footer>
+
+  <!-- ======================================================================
+       CLIENT-SIDE LOGIC (Salary Engine, Payslip Sharing, Theme & Mobile Nav)
+       ====================================================================== -->
+  <script>
+    let baseEntryPay = 31000;
+    let currentCadreName = 'Class 9–10 (TGT)';
+    let salaryMonth = 'regular';
+    let ptManualOverride = false;
+
+    function formatINR(num) {
+      return '₹' + Math.round(num).toLocaleString('en-IN');
+    }
+
+    function setSalaryMonth(mode) {
+      salaryMonth = mode;
+      ptManualOverride = false;
+      document.getElementById('btnRegMonth').classList.toggle('active', mode === 'regular');
+      document.getElementById('btnSepMonth').classList.toggle('active', mode === 'september');
+
+      const ptContainer = document.getElementById('ptFieldContainer');
+      const slipPtRow = document.getElementById('slipPtRow');
+      const hint = document.getElementById('ptStatusHint');
+
+      if (mode === 'september') {
+        ptContainer.style.display = 'flex';
+        slipPtRow.style.display = 'flex';
+        hint.textContent = 'September Salary — Annual Bihar Professional Tax Deducted';
+      } else {
+        ptContainer.style.display = 'none';
+        slipPtRow.style.display = 'none';
+        hint.textContent = 'Standard Month (No Professional Tax)';
+      }
+      calculateSalary();
+    }
+
+    function getBiharPtSlab(annualGross) {
+      if (annualGross <= 300000) return { tax: 0, label: 'Up to ₹3L (Exempt)' };
+      if (annualGross <= 500000) return { tax: 1000, label: '₹3L – ₹5L Slab' };
+      if (annualGross <= 1000000) return { tax: 2000, label: '₹5L – ₹10L Slab' };
+      return { tax: 2500, label: 'Above ₹10L Slab' };
+    }
+
+    function autoCalcBiharPt() {
+      ptManualOverride = false;
+      calculateSalary();
+    }
+
+    function setManualPt(val) {
+      ptManualOverride = true;
+      document.getElementById('profTax').value = val;
+      document.getElementById('ptSlabLabel').textContent = 'Manual Entry';
+      calculateSalary();
+    }
+
+    function onManualPt() {
+      ptManualOverride = true;
+      document.getElementById('ptSlabLabel').textContent = 'Manual Entry';
+      calculateSalary();
+    }
+
+    function selectCadre(btn) {
+      document.querySelectorAll('#cadreBar .cadre-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      baseEntryPay = parseFloat(btn.dataset.basic) || 31000;
+      currentCadreName = btn.dataset.label;
+      document.getElementById('basicPay').value = baseEntryPay;
+      document.getElementById('cadreActiveLabel').textContent = currentCadreName;
+      calculateSalary();
+    }
+
+    function applyIncrement(years) {
+      let pay = baseEntryPay;
+      for (let i = 0; i < years; i++) {
+        pay = Math.round((pay * 1.03) / 100) * 100;
+      }
+      document.getElementById('basicPay').value = pay;
+      calculateSalary();
+    }
+
+    function onManualBasic() {
+      baseEntryPay = parseFloat(document.getElementById('basicPay').value) || 0;
+      calculateSalary();
+    }
+
+    function setVal(id, value) {
+      document.getElementById(id).value = value;
+      calculateSalary();
+    }
+
+    function setCtaWithDa(baseCta) {
+      const daRate = parseFloat(document.getElementById('daRate').value) || 0;
+      const totalCta = Math.round(baseCta + (baseCta * daRate / 100));
+      document.getElementById('ctaAllow').value = totalCta;
+      calculateSalary();
+    }
+
+    function calculateSalary() {
+      const basic = Math.max(0, parseFloat(document.getElementById('basicPay').value) || 0);
+      const daRate = Math.max(0, parseFloat(document.getElementById('daRate').value) || 0);
+      const hraRate = Math.max(0, parseFloat(document.getElementById('hraRate').value) || 0);
+      const medical = Math.max(0, parseFloat(document.getElementById('medicalAllow').value) || 0);
+      const cta = Math.max(0, parseFloat(document.getElementById('ctaAllow').value) || 0);
+      const other = Math.max(0, parseFloat(document.getElementById('otherAllow').value) || 0);
+      const gis = Math.max(0, parseFloat(document.getElementById('gisDeduct').value) || 0);
+
+      // Earnings
+      const daAmt = Math.round((basic * daRate) / 100);
+      const hraAmt = Math.round((basic * hraRate) / 100);
+      const grossPay = basic + daAmt + hraAmt + medical + cta + other;
+
+      // Automatic 10% NPS on (Basic + DA)
+      const npsEmp = Math.round((basic + daAmt) * 0.10);
+      const npsGovt = Math.round((basic + daAmt) * 0.14);
+
+      // September Professional Tax
+      let ptAmt = 0;
+      if (salaryMonth === 'september') {
+        if (!ptManualOverride) {
+          const slab = getBiharPtSlab(grossPay * 12);
+          ptAmt = slab.tax;
+          document.getElementById('profTax').value = ptAmt;
+          document.getElementById('ptSlabLabel').textContent = 'Auto: ' + slab.label;
+        } else {
+          ptAmt = Math.max(0, parseFloat(document.getElementById('profTax').value) || 0);
+        }
+      }
+
+      const totalDeductions = npsEmp + gis + ptAmt;
+      const netPayable = Math.max(0, grossPay - totalDeductions);
+
+      // Update Input Previews
+      document.getElementById('daPreview').textContent = formatINR(daAmt);
+      document.getElementById('hraPreview').textContent = formatINR(hraAmt);
+      document.getElementById('medPreview').textContent = formatINR(medical);
+      document.getElementById('ctaPreview').textContent = formatINR(cta);
+      document.getElementById('otherPreview').textContent = formatINR(other);
+      document.getElementById('npsAutoDisplay').value = Math.round(npsEmp).toLocaleString('en-IN');
+
+      // Update Hero & Summary Cards
+      document.getElementById('heroNetBadge').textContent = formatINR(netPayable);
+      document.getElementById('heroNetLabel').textContent = salaryMonth === 'september'
+        ? 'Estimated Net In-Hand (September w/ PT)'
+        : 'Estimated Net In-Hand (Regular Month)';
+      document.getElementById('heroGrossMini').textContent = formatINR(grossPay);
+      document.getElementById('heroNpsMini').textContent = formatINR(npsEmp);
+
+      document.getElementById('netPayDisplay').textContent = formatINR(netPayable);
+      document.getElementById('grossPayDisplay').textContent = formatINR(grossPay);
+      document.getElementById('totalDeductDisplay').textContent = '- ' + formatINR(totalDeductions);
+      document.getElementById('slipCadreTag').textContent = 'TRE Teacher • ' + currentCadreName + (salaryMonth === 'september' ? ' • Sep (PT)' : '');
+
+      // Update Detailed Payslip Lines
+      document.getElementById('slipBasic').textContent = formatINR(basic);
+      document.getElementById('slipDaPct').textContent = daRate;
+      document.getElementById('slipDa').textContent = formatINR(daAmt);
+      document.getElementById('slipHraPct').textContent = hraRate;
+      document.getElementById('slipHra').textContent = formatINR(hraAmt);
+      document.getElementById('slipMed').textContent = formatINR(medical);
+      document.getElementById('slipCta').textContent = formatINR(cta);
+      document.getElementById('slipOther').textContent = formatINR(other);
+
+      document.getElementById('slipNps').textContent = '- ' + formatINR(npsEmp);
+      document.getElementById('slipGis').textContent = '- ' + formatINR(gis);
+      document.getElementById('slipPt').textContent = '- ' + formatINR(ptAmt);
+      document.getElementById('govtNpsDisplay').textContent = formatINR(npsGovt);
+    }
+
+    function buildSlipText() {
+      const lines = [
+        `📊 *BPSC TRE Teacher Salary Slip (${currentCadreName}${salaryMonth === 'september' ? ' - September' : ''})*`,
+        `• Basic Pay: ${document.getElementById('slipBasic').textContent}`,
+        `• DA (${document.getElementById('slipDaPct').textContent}%): ${document.getElementById('slipDa').textContent}`,
+        `• HRA (${document.getElementById('slipHraPct').textContent}%): ${document.getElementById('slipHra').textContent}`,
+        `• Medical: ${document.getElementById('slipMed').textContent}`,
+        `• CTA: ${document.getElementById('slipCta').textContent}`,
+        `• Other: ${document.getElementById('slipOther').textContent}`,
+        `✅ *Gross Pay: ${document.getElementById('grossPayDisplay').textContent}*`,
+        `➖ NPS (10%): ${document.getElementById('slipNps').textContent}`,
+        `➖ GIS: ${document.getElementById('slipGis').textContent}`
+      ];
+
+      if (salaryMonth === 'september') {
+        lines.push(`➖ Professional Tax (Sep): ${document.getElementById('slipPt').textContent}`);
+      }
+
+      lines.push(`💰 *Net Payable: ${document.getElementById('netPayDisplay').textContent}*`);
+      lines.push(`— Calculated via https://bsebwala.in/salary.html`);
+      return lines.join('\n');
+    }
+
+    function copySalarySlip() {
+      const btn = document.getElementById('copySlipBtn');
+      navigator.clipboard.writeText(buildSlipText()).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = '✅ Copied!';
+        setTimeout(() => { btn.textContent = orig; }, 2000);
+      });
+    }
+
+    function shareSalaryWhatsApp() {
+      window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(buildSlipText()), '_blank', 'noopener');
+    }
+
+    // Theme Switcher
+    (function themeModule() {
+      const root = document.documentElement;
+      const btn = document.getElementById('themeToggle');
+      const STORAGE_KEY = 'bseb-hub-theme';
+
+      function apply(theme) {
+        if (theme === 'dark' || theme === 'light') {
+          root.setAttribute('data-theme', theme);
+        } else {
+          root.removeAttribute('data-theme');
+        }
+        const isDark = root.getAttribute('data-theme') === 'dark' ||
+          (!root.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        btn.textContent = isDark ? '☀️' : '🌙';
+      }
+
+      let saved = null;
+      try { saved = localStorage.getItem(STORAGE_KEY); } catch (e) {}
+      apply(saved);
+
+      btn.addEventListener('click', function () {
+        const current = root.getAttribute('data-theme') ||
+          (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        const next = current === 'dark' ? 'light' : 'dark';
+        apply(next);
+        try { localStorage.setItem(STORAGE_KEY, next); } catch (e) {}
+      });
+    })();
+
+    // Mobile Navigation Drawer
+    (function mobileMenu() {
+      const menuBtn = document.getElementById('menuToggle');
+      const nav = document.getElementById('mainNav');
+      if (menuBtn && nav) {
+        menuBtn.addEventListener('click', () => {
+          const isOpen = nav.classList.toggle('open');
+          menuBtn.innerHTML = isOpen ? '✕' : '☰';
+        });
+      }
+    })();
+
+    // Run Initial Calculation
+    calculateSalary();
+  </script>
+</body>
+</html>

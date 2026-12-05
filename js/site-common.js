@@ -1,86 +1,76 @@
 /* ==========================================================================
-   BSEBWALA.IN — SHARED SITE UTILITIES, SLOW-NETWORK ADAPTATION, THEME,
-   DEFERRED ANALYTICS/ADS, SERVICE WORKER & ASSISTANT LOADER
+   BSEBWALA.IN — SHARED SITE ENGINE
+   --------------------------------------------------------------------------
+   01. Async Fonts & Slow-Network Detection (2G / Save-Data)
+   02. Shared Safe Utilities (URL check, debounce, spreadsheet guard)
+   03. Light / Dark Theme Switcher
+   04. Responsive Mobile Header Menu
+   05. Lightweight Desktop 3D Card Tilt (auto-disabled on touch / 2G)
+   06. Fast Nav Prefetch, BSEB Assistant Loader, Deferred Ads/GA & SW
    ========================================================================== */
 (function initBsebCommon() {
   'use strict';
 
-  const THEME_STORAGE_KEY = 'bseb-hub-theme';
-  const GA_MEASUREMENT_ID = 'G-JNFE9PSTH3';
-  const ADSENSE_CLIENT_ID = 'ca-pub-7625973314285149';
+  const THEME_KEY = 'bseb-hub-theme';
+  const GA_ID = 'G-JNFE9PSTH3';
+  const ADSENSE_ID = 'ca-pub-7625973314285149';
+  const ASSET_VERSION = '6';
 
-  /**
-   * Activates non-blocking Google Fonts stylesheets loaded with media="print"
-   * without using inline onload= attributes (strict CSP compliant).
-   */
+  /* ------------------------------------------------------------------------
+     01. ASYNC FONTS & SLOW-NETWORK DETECTION
+     ------------------------------------------------------------------------ */
   function activateAsyncFonts() {
-    const links = document.querySelectorAll('link[data-async-font]');
-    links.forEach((link) => {
+    document.querySelectorAll('link[data-async-font]').forEach((link) => {
       if (link.sheet) {
         link.media = 'all';
-      } else {
-        link.addEventListener('load', () => {
-          link.media = 'all';
-        }, { once: true });
-        // Safety fallback so fonts always swap in even if load already fired
-        setTimeout(() => {
-          link.media = 'all';
-        }, 400);
+        return;
       }
+      link.addEventListener('load', () => {
+        link.media = 'all';
+      }, { once: true });
+      setTimeout(() => {
+        link.media = 'all';
+      }, 400);
     });
   }
 
-  /**
-   * Detects slow cellular connections (2G / slow-2g) or user Data Saver mode.
-   */
   function isSlowNetwork() {
     const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     if (!conn) return false;
-    if (conn.saveData) return true;
-    return conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g';
+    return Boolean(conn.saveData) || conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g';
   }
 
-  function applyNetworkClass() {
-    const slow = isSlowNetwork();
-    document.documentElement.classList.toggle('slow-network', slow);
+  function syncNetworkClass() {
+    document.documentElement.classList.toggle('slow-network', isSlowNetwork());
   }
 
-  // Apply immediately as soon as script executes
-  applyNetworkClass();
+  // Run immediately so styles adapt before first paint
+  syncNetworkClass();
   activateAsyncFonts();
 
-  const netConn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-  if (netConn && typeof netConn.addEventListener === 'function') {
-    netConn.addEventListener('change', applyNetworkClass);
+  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  if (conn && typeof conn.addEventListener === 'function') {
+    conn.addEventListener('change', syncNetworkClass);
   }
 
-  /**
-   * Validates that a URL is either a safe relative path ("/...") or an http(s) URL.
-   * Blocks javascript:, data:, vbscript:, and malformed URLs.
-   */
+  /* ------------------------------------------------------------------------
+     02. SHARED SAFE UTILITIES
+     ------------------------------------------------------------------------ */
   function safeHttpUrl(rawUrl, allowRelative = false) {
     if (typeof rawUrl !== 'string') return null;
     const trimmed = rawUrl.trim();
     if (!trimmed) return null;
-
     if (allowRelative && trimmed.startsWith('/') && !trimmed.startsWith('//')) {
       return trimmed;
     }
-
     try {
       const parsed = new URL(trimmed);
-      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-        return parsed.href;
-      }
+      return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : null;
     } catch {
       return null;
     }
-    return null;
   }
 
-  /**
-   * Lightweight debounce utility for search inputs.
-   */
   function debounce(fn, delayMs = 120) {
     let timer = null;
     return function debounced(...args) {
@@ -89,10 +79,6 @@
     };
   }
 
-  /**
-   * Neutralizes leading spreadsheet formula characters (=, +, -, @, tab, CR)
-   * when submitting user text to Google Sheets.
-   */
   function neutralizeSpreadsheetFormula(value) {
     const str = String(value || '');
     return /^[=+\-@\t\r]/.test(str) ? "'" + str : str;
@@ -105,16 +91,19 @@
     isSlowNetwork,
   };
 
+  /* ------------------------------------------------------------------------
+     03. LIGHT / DARK THEME SWITCHER
+     ------------------------------------------------------------------------ */
   function setupThemeToggle() {
     const root = document.documentElement;
     const btn = document.getElementById('themeToggle');
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const darkMedia = window.matchMedia('(prefers-color-scheme: dark)');
 
-    function isCurrentlyDark() {
-      const attr = root.getAttribute('data-theme');
-      if (attr === 'dark') return true;
-      if (attr === 'light') return false;
-      return mediaQuery.matches;
+    function isDark() {
+      const saved = root.getAttribute('data-theme');
+      if (saved === 'dark') return true;
+      if (saved === 'light') return false;
+      return darkMedia.matches;
     }
 
     function applyTheme(theme) {
@@ -124,40 +113,44 @@
         root.removeAttribute('data-theme');
       }
       if (btn) {
-        const dark = isCurrentlyDark();
+        const dark = isDark();
         btn.textContent = dark ? '☀️' : '🌙';
-        btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
-        btn.setAttribute('title', dark ? 'Switch to light mode' : 'Switch to dark mode');
+        const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+        btn.setAttribute('aria-label', label);
+        btn.setAttribute('title', label);
       }
     }
 
-    let saved = null;
+    let savedTheme = null;
     try {
-      saved = localStorage.getItem(THEME_STORAGE_KEY);
+      savedTheme = localStorage.getItem(THEME_KEY);
     } catch {
-      saved = null;
+      savedTheme = null;
     }
-    applyTheme(saved);
+    applyTheme(savedTheme);
 
-    if (typeof mediaQuery.addEventListener === 'function') {
-      mediaQuery.addEventListener('change', () => {
+    if (typeof darkMedia.addEventListener === 'function') {
+      darkMedia.addEventListener('change', () => {
         if (!root.getAttribute('data-theme')) applyTheme(null);
       });
     }
 
     if (btn) {
       btn.addEventListener('click', () => {
-        const next = isCurrentlyDark() ? 'light' : 'dark';
+        const next = isDark() ? 'light' : 'dark';
         applyTheme(next);
         try {
-          localStorage.setItem(THEME_STORAGE_KEY, next);
+          localStorage.setItem(THEME_KEY, next);
         } catch {
-          // Ignore storage quota errors
+          // Ignore private-mode storage errors
         }
       });
     }
   }
 
+  /* ------------------------------------------------------------------------
+     04. RESPONSIVE MOBILE HEADER MENU
+     ------------------------------------------------------------------------ */
   function setupMobileMenu() {
     const menuBtn = document.getElementById('menuToggle');
     const nav = document.querySelector('.main-nav');
@@ -179,9 +172,7 @@
     });
 
     nav.addEventListener('click', (e) => {
-      if (e.target && e.target.closest('a')) {
-        setOpen(false);
-      }
+      if (e.target && e.target.closest('a')) setOpen(false);
     });
 
     document.addEventListener('click', (e) => {
@@ -198,21 +189,82 @@
     });
   }
 
-  /**
-   * Smart link prefetching on hover/pointerdown ONLY on fast networks
-   * (never wastes mobile data on 2G or Data-Saver).
-   */
+  /* ------------------------------------------------------------------------
+     05. LIGHTWEIGHT DESKTOP 3D CARD TILT (Compositor-only, 0KB overhead)
+     ------------------------------------------------------------------------ */
+  function setupDesktop3DTilt() {
+    if (isSlowNetwork()) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+
+    const SELECTOR = '.hero-panel, .grid .card, .news-card, .course-card, .ai-card, .rule-card, .download-card';
+    let activeEl = null;
+    let rafId = 0;
+    let pointerEvent = null;
+
+    function clearTilt(el) {
+      if (!el) return;
+      el.style.removeProperty('--rx');
+      el.style.removeProperty('--ry');
+      el.style.removeProperty('--mx');
+      el.style.removeProperty('--my');
+      el.classList.remove('is-tilting');
+    }
+
+    function renderTilt() {
+      rafId = 0;
+      if (!activeEl || !pointerEvent || isSlowNetwork()) return;
+      const rect = activeEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      const px = Math.min(Math.max((pointerEvent.clientX - rect.left) / rect.width, 0), 1);
+      const py = Math.min(Math.max((pointerEvent.clientY - rect.top) / rect.height, 0), 1);
+      const maxDeg = activeEl.classList.contains('hero-panel') ? 5 : 3.8;
+
+      activeEl.style.setProperty('--rx', `${((0.5 - py) * maxDeg * 2).toFixed(2)}deg`);
+      activeEl.style.setProperty('--ry', `${((px - 0.5) * maxDeg * 2).toFixed(2)}deg`);
+      activeEl.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+      activeEl.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+      activeEl.classList.add('is-tilting');
+    }
+
+    document.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const target = e.target && e.target.closest ? e.target.closest(SELECTOR) : null;
+      if (target !== activeEl) {
+        clearTilt(activeEl);
+        activeEl = target;
+      }
+      if (!activeEl) return;
+      pointerEvent = e;
+      if (!rafId) rafId = window.requestAnimationFrame(renderTilt);
+    }, { passive: true });
+
+    document.addEventListener('pointerleave', () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      clearTilt(activeEl);
+      activeEl = null;
+    }, true);
+  }
+
+  /* ------------------------------------------------------------------------
+     06. NAV PREFETCH, ASSISTANT LOADER, DEFERRED THIRD-PARTY & SERVICE WORKER
+     ------------------------------------------------------------------------ */
   function setupFastNavPrefetch() {
     if (isSlowNetwork()) return;
-    const prefetched = new Set();
     const nav = document.querySelector('.main-nav');
     if (!nav) return;
 
-    function prefetchHref(anchor) {
+    const prefetched = new Set();
+    function prefetch(anchor) {
       if (!anchor || isSlowNetwork()) return;
       const href = anchor.getAttribute('href') || '';
-      if (!href.startsWith('/') || href.startsWith('//') || prefetched.has(href)) return;
-      if (href === window.location.pathname) return;
+      if (!href.startsWith('/') || href.startsWith('//') || href === window.location.pathname || prefetched.has(href)) {
+        return;
+      }
       prefetched.add(href);
       const link = document.createElement('link');
       link.rel = 'prefetch';
@@ -221,88 +273,107 @@
       document.head.appendChild(link);
     }
 
-    nav.addEventListener('pointerenter', (e) => {
-      const a = e.target && e.target.closest ? e.target.closest('a') : null;
-      if (a) prefetchHref(a);
-    }, true);
-
-    nav.addEventListener('pointerdown', (e) => {
-      const a = e.target && e.target.closest ? e.target.closest('a') : null;
-      if (a) prefetchHref(a);
-    }, true);
+    nav.addEventListener('pointerenter', (e) => prefetch(e.target && e.target.closest ? e.target.closest('a') : null), true);
+    nav.addEventListener('pointerdown', (e) => prefetch(e.target && e.target.closest ? e.target.closest('a') : null), true);
   }
 
   function loadAssistantWidget() {
     if (document.getElementById('bseb-assistant-script')) return;
     const script = document.createElement('script');
     script.id = 'bseb-assistant-script';
-    script.src = '/js/bseb-assistant.js';
+    script.src = `/js/bseb-assistant.js?v=${ASSET_VERSION}`;
     script.defer = true;
     document.body.appendChild(script);
   }
 
-  /**
-   * Loads third-party Google Analytics & AdSense strictly after page load + idle
-   * so they never block first paint or compete for bandwidth on slow 2G/3G networks.
-   */
   function scheduleDeferredThirdParty() {
-    const run = () => {
+    const loadScripts = () => {
       if (!window.__bsebAnalyticsLoaded) {
         window.__bsebAnalyticsLoaded = true;
         window.dataLayer = window.dataLayer || [];
         window.gtag = window.gtag || function gtag() { window.dataLayer.push(arguments); };
         window.gtag('js', new Date());
-        window.gtag('config', GA_MEASUREMENT_ID, { transport_type: 'beacon' });
+        window.gtag('config', GA_ID, { transport_type: 'beacon' });
 
-        const gaScript = document.createElement('script');
-        gaScript.async = true;
-        gaScript.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
-        document.head.appendChild(gaScript);
+        const ga = document.createElement('script');
+        ga.async = true;
+        ga.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
+        document.head.appendChild(ga);
       }
 
-      // Skip eager AdSense script on Save-Data / 2G until idle delay so content loads cleanly first
       const adDelay = isSlowNetwork() ? 3500 : 1200;
       setTimeout(() => {
         if (window.__bsebAdsLoaded) return;
         window.__bsebAdsLoaded = true;
-        const adScript = document.createElement('script');
-        adScript.async = true;
-        adScript.crossOrigin = 'anonymous';
-        adScript.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}`;
-        document.head.appendChild(adScript);
+        const ads = document.createElement('script');
+        ads.async = true;
+        ads.crossOrigin = 'anonymous';
+        ads.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_ID}`;
+        document.head.appendChild(ads);
       }, adDelay);
     };
 
-    const scheduleIdle = () => {
+    const onIdle = () => {
       if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(run, { timeout: 3000 });
+        window.requestIdleCallback(loadScripts, { timeout: 3000 });
       } else {
-        setTimeout(run, 1500);
+        setTimeout(loadScripts, 1500);
       }
     };
 
-    if (document.readyState === 'complete') {
-      scheduleIdle();
-    } else {
-      window.addEventListener('load', scheduleIdle, { once: true });
-    }
+    if (document.readyState === 'complete') onIdle();
+    else window.addEventListener('load', onIdle, { once: true });
   }
 
   function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch(() => {
-        // Silently ignore if SW registration is unavailable in sandboxed previews
-      });
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
     }, { once: true });
+  }
+
+  /**
+   * Server middleware already logs live HTTP page fetches.
+   * This lightweight beacon only fires when a page was served from Service Worker
+   * cache or bfcache (transferSize === 0) so cached visits are logged too without double-counting.
+   */
+  function trackCachedPageVisit() {
+    const sendHit = () => {
+      const payload = JSON.stringify({ path: window.location.pathname || '/' });
+      fetch('/api/ip-logs/hit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'BSEB-Assistant',
+        },
+        body: payload,
+        keepalive: true,
+      }).catch(() => {});
+    };
+
+    try {
+      const navEntries = performance.getEntriesByType && performance.getEntriesByType('navigation');
+      const nav = navEntries && navEntries[0];
+      if (nav && nav.transferSize === 0) {
+        sendHit();
+      }
+    } catch {
+      // Ignore browsers without Navigation Timing API
+    }
+
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) sendHit();
+    });
   }
 
   function bootstrap() {
     activateAsyncFonts();
     setupThemeToggle();
     setupMobileMenu();
+    setupDesktop3DTilt();
     setupFastNavPrefetch();
     loadAssistantWidget();
+    trackCachedPageVisit();
     scheduleDeferredThirdParty();
     registerServiceWorker();
   }
