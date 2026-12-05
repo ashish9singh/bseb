@@ -115,16 +115,16 @@ function renderPreviewData(data) {
     els.syncBtn.disabled = localEntries.length === 0;
   }
 
-  // Render captured server IP logs
+  // Render captured server IP logs (IP_Address, Total_Fetches, Last_Fetch_Time, Sync State)
   if (localEntries.length === 0) {
-    renderEmptyRow(els.pendingTbody, 4, 'No visitor fetches captured yet.');
+    renderEmptyRow(els.pendingTbody, 4, 'No index page fetches captured yet.');
   } else {
     const frag = document.createDocumentFragment();
     for (const row of localEntries) {
       const tr = document.createElement('tr');
       tr.appendChild(createTextCell(row.ip, 'iplog-mono'));
-      tr.appendChild(createTextCell(row.lastFetchTime, 'iplog-mono'));
       tr.appendChild(createTextCell(row.totalFetches, 'iplog-num'));
+      tr.appendChild(createTextCell(row.lastFetchTime, 'iplog-mono'));
       tr.appendChild(
         createTextCell(
           row.pendingSyncFetches > 0 ? `+${row.pendingSyncFetches} unsynced` : 'Synced',
@@ -136,16 +136,16 @@ function renderPreviewData(data) {
     els.pendingTbody.replaceChildren(frag);
   }
 
-  // Render existing rows inside Google Sheet LogBSEB
+  // Render existing rows inside Google Sheet LogBSEB (IP_Address, Total_Fetches, Last_Fetch_Time)
   if (sheetRows.length === 0) {
-    renderEmptyRow(els.sheetTbody, 3, 'No rows logged in LogBSEB yet. Click "Sync to LogBSEB Sheet" to write captured logs.');
+    renderEmptyRow(els.sheetTbody, 3, 'No rows logged in LogBSEB yet. Click "Sync to LogBSEB Sheet" to append captured logs.');
   } else {
     const frag = document.createDocumentFragment();
     for (const row of sheetRows) {
       const tr = document.createElement('tr');
       tr.appendChild(createTextCell(row.ip, 'iplog-mono'));
-      tr.appendChild(createTextCell(row.lastFetchTime, 'iplog-mono'));
       tr.appendChild(createTextCell(row.totalFetches, 'iplog-num'));
+      tr.appendChild(createTextCell(row.lastFetchTime, 'iplog-mono'));
       frag.appendChild(tr);
     }
     els.sheetTbody.replaceChildren(frag);
@@ -203,7 +203,7 @@ function openSyncConfirmModal() {
   els.modalSummary.textContent = `Append IP logs after existing data in "${tabName}" (gid=${gid})?`;
 
   const lines = [];
-  if (needsHeader) lines.push('Add header row first: IP Address, Last Fetch Time, Total Fetches.');
+  if (needsHeader) lines.push('Add header row first: IP_Address, Total_Fetches, Last_Fetch_Time.');
   if (appends > 0) lines.push(`Append ${appends} row(s) strictly after existing rows in ${tabName}.`);
   lines.push('Existing rows in the sheet will not be modified or overwritten.');
 

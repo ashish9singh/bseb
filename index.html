@@ -712,6 +712,105 @@ Less searching. More clarity. Everything Bihar Board in one place.</p>
       refreshPinnedBar();
       syncButtonStates();
       refreshStats();
+
+      /* ======================================================================
+         INDEX PAGE IP LOGGER (index.html only)
+         Logs IP_Address, Total_Fetches, and Last_Fetch_Time whenever this page
+         loads in any web browser (targets Sheet 1cjcqNGr7nDOP29VLc8EacRBaQx1o3ve60xZVJCMVt1M,
+         tab LogBSEB, gid=60461757).
+         ====================================================================== */
+      (function logIndexPageVisit() {
+        const LOG_COUNT_KEY = 'bseb-index-total-fetches';
+        const SHEET_META = {
+          spreadsheetId: '1cjcqNGr7nDOP29VLc8EacRBaQx1o3ve60xZVJCMVt1M',
+          sheetName: 'LogBSEB',
+          gid: 60461757,
+        };
+        // Optional: paste your deployed Google Apps Script Web App URL here if hosting
+        // statically (e.g. GitHub Pages) to append directly to LogBSEB without Node.js.
+        const APPS_SCRIPT_LOG_URL = '';
+
+        function formatIstTime(date) {
+          try {
+            const parts = new Intl.DateTimeFormat('en-GB', {
+              timeZone: 'Asia/Kolkata',
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit',
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+              hour12: false,
+            }).formatToParts(date);
+            const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+            return `${map.year}-${map.month}-${map.day} ${map.hour}:${map.minute}:${map.second} IST`;
+          } catch {
+            return date.toISOString();
+          }
+        }
+
+        function nextBrowserFetchCount() {
+          try {
+            const next = (Number.parseInt(localStorage.getItem(LOG_COUNT_KEY), 10) || 0) + 1;
+            localStorage.setItem(LOG_COUNT_KEY, String(next));
+            return next;
+          } catch {
+            return 1;
+          }
+        }
+
+        async function sendVisitLog() {
+          const totalFetches = nextBrowserFetchCount();
+          const lastFetchTime = formatIstTime(new Date());
+
+          // 1. Primary path: log directly on the site server (real server-side IP detection)
+          try {
+            const serverRes = await fetch('/api/ip-logs/hit', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'BSEB-Assistant',
+              },
+              body: JSON.stringify({
+                Total_Fetches: totalFetches,
+                Last_Fetch_Time: lastFetchTime,
+              }),
+              keepalive: true,
+            });
+            if (serverRes.ok && !APPS_SCRIPT_LOG_URL) return;
+          } catch {
+            // Continue to optional static Apps Script logger if configured
+          }
+
+          // 2. Optional static-hosting path (e.g. GitHub Pages -> Google Apps Script Web App)
+          if (!APPS_SCRIPT_LOG_URL) return;
+          try {
+            const ipRes = await fetch('https://api.ipify.org?format=json', { cache: 'no-store' });
+            const ipData = ipRes.ok ? await ipRes.json() : null;
+            const ipAddress = ipData && typeof ipData.ip === 'string' ? ipData.ip.trim() : '';
+            if (!ipAddress) return;
+
+            const formData = new FormData();
+            formData.append('spreadsheetId', SHEET_META.spreadsheetId);
+            formData.append('sheetName', SHEET_META.sheetName);
+            formData.append('gid', String(SHEET_META.gid));
+            formData.append('IP_Address', ipAddress);
+            formData.append('Total_Fetches', String(totalFetches));
+            formData.append('Last_Fetch_Time', lastFetchTime);
+
+            fetch(APPS_SCRIPT_LOG_URL, {
+              method: 'POST',
+              mode: 'no-cors',
+              body: formData,
+              keepalive: true,
+            }).catch(() => {});
+          } catch {
+            // Non-blocking: never disrupt page rendering
+          }
+        }
+
+        sendVisitLog();
+      })();
     });
   </script>
 </body>

@@ -78,7 +78,7 @@ const CSP_HEADER = [
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: https://lh3.googleusercontent.com https://img.youtube.com https://api.qrserver.com https://pagead2.googlesyndication.com https://www.google-analytics.com https://googleads.g.doubleclick.net",
   `frame-src 'self' ${FIREBASE_AUTH_ORIGIN} https://accounts.google.com https://www.youtube.com https://www.youtube-nocookie.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://ep2.adtrafficquality.google`.replace(/\s+/g, ' '),
-  "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://sheets.googleapis.com https://docs.google.com https://script.google.com https://script.googleusercontent.com https://bsebwala-news-api2.vercel.app https://translate.googleapis.com https://www.google-analytics.com https://region1.google-analytics.com https://pagead2.googlesyndication.com",
+  "connect-src 'self' https://api.ipify.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://sheets.googleapis.com https://docs.google.com https://script.google.com https://script.googleusercontent.com https://bsebwala-news-api2.vercel.app https://translate.googleapis.com https://www.google-analytics.com https://region1.google-analytics.com https://pagead2.googlesyndication.com",
   "worker-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -171,40 +171,6 @@ const chatResponseCache = new Map();
 const ipHitRateStore = new Map();
 const ipSyncRateStore = new Map();
 let globalDailyCounter = { day: new Date().toISOString().slice(0, 10), count: 0 };
-
-// Automatic IP fetch capture on site HTML page routes (skips static assets & API polling)
-const TRACKED_PAGE_ROUTES = new Set([
-  '/',
-  '/index.html',
-  '/aihub',
-  '/aihub.html',
-  '/letter',
-  '/letter.html',
-  '/fee',
-  '/fee.html',
-  '/news',
-  '/news.html',
-  '/learn',
-  '/learn.html',
-  '/about',
-  '/about.html',
-  '/contact',
-  '/contact.html',
-  '/iplog',
-  '/iplog.html',
-]);
-
-app.use((req, _res, next) => {
-  if (req.method === 'GET' && TRACKED_PAGE_ROUTES.has(req.path.toLowerCase())) {
-    const isPrefetch =
-      String(req.headers.purpose || '').toLowerCase() === 'prefetch' ||
-      String(req.headers['sec-purpose'] || '').toLowerCase().includes('prefetch');
-    if (!isPrefetch) {
-      ipLogger.recordFetch(req, req.path);
-    }
-  }
-  next();
-});
 
 function checkSlidingLimit(store, clientKey, windowMs, maxReq) {
   const now = Date.now();
@@ -499,7 +465,7 @@ app.get('/api/firebase-config', (_req, res) => {
   return res.json(PUBLIC_FIREBASE_CONFIG);
 });
 
-// API Route: Record a page fetch when served from browser/Service Worker cache
+// API Route: Record an index page browser load (IP_Address, Total_Fetches, Last_Fetch_Time)
 app.post('/api/ip-logs/hit', (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (!isTrustedSameOriginRequest(req)) {
@@ -509,12 +475,11 @@ app.post('/api/ip-logs/hit', (req, res) => {
   if (!checkSlidingLimit(ipHitRateStore, clientIp, 60 * 1000, 60)) {
     return res.status(429).json({ error: 'Too many requests.' });
   }
-  const rawPath =
-    req.body && typeof req.body.path === 'string' && /^\/[a-z0-9._/-]*$/i.test(req.body.path)
-      ? req.body.path.slice(0, 64)
-      : '/';
-  ipLogger.recordFetch(req, rawPath);
-  return res.json({ ok: true });
+  const entry = ipLogger.recordFetch(req, '/');
+  return res.json({
+    ok: true,
+    logged: Boolean(entry),
+  });
 });
 
 // API Route: Protected IP Logger preview & Google Sheet read (requires Google Sheets Bearer token)

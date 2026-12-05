@@ -332,40 +332,6 @@
     }, { once: true });
   }
 
-  /**
-   * Server middleware already logs live HTTP page fetches.
-   * This lightweight beacon only fires when a page was served from Service Worker
-   * cache or bfcache (transferSize === 0) so cached visits are logged too without double-counting.
-   */
-  function trackCachedPageVisit() {
-    const sendHit = () => {
-      const payload = JSON.stringify({ path: window.location.pathname || '/' });
-      fetch('/api/ip-logs/hit', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Requested-With': 'BSEB-Assistant',
-        },
-        body: payload,
-        keepalive: true,
-      }).catch(() => {});
-    };
-
-    try {
-      const navEntries = performance.getEntriesByType && performance.getEntriesByType('navigation');
-      const nav = navEntries && navEntries[0];
-      if (nav && nav.transferSize === 0) {
-        sendHit();
-      }
-    } catch {
-      // Ignore browsers without Navigation Timing API
-    }
-
-    window.addEventListener('pageshow', (e) => {
-      if (e.persisted) sendHit();
-    });
-  }
-
   function bootstrap() {
     activateAsyncFonts();
     setupThemeToggle();
@@ -373,7 +339,6 @@
     setupDesktop3DTilt();
     setupFastNavPrefetch();
     loadAssistantWidget();
-    trackCachedPageVisit();
     scheduleDeferredThirdParty();
     registerServiceWorker();
   }
