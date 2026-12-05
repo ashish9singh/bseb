@@ -78,7 +78,7 @@ const CSP_HEADER = [
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: https://lh3.googleusercontent.com https://img.youtube.com https://api.qrserver.com https://pagead2.googlesyndication.com https://www.google-analytics.com https://googleads.g.doubleclick.net",
   `frame-src 'self' ${FIREBASE_AUTH_ORIGIN} https://accounts.google.com https://www.youtube.com https://www.youtube-nocookie.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://ep2.adtrafficquality.google`.replace(/\s+/g, ' '),
-  "connect-src 'self' https://api.ipify.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://sheets.googleapis.com https://docs.google.com https://script.google.com https://script.googleusercontent.com https://bsebwala-news-api2.vercel.app https://translate.googleapis.com https://www.google-analytics.com https://region1.google-analytics.com https://pagead2.googlesyndication.com",
+  "connect-src 'self' https://api.ipify.org https://api64.ipify.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://sheets.googleapis.com https://docs.google.com https://script.google.com https://script.googleusercontent.com https://bsebwala-news-api2.vercel.app https://translate.googleapis.com https://www.google-analytics.com https://region1.google-analytics.com https://pagead2.googlesyndication.com",
   "worker-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -465,6 +465,21 @@ app.get('/api/firebase-config', (_req, res) => {
   return res.json(PUBLIC_FIREBASE_CONFIG);
 });
 
+// Optional server-side Google Apps Script webhook (strictly restricted to script.google.com)
+function getValidatedLogWebhookUrl() {
+  const raw = String(process.env.LOGBSEB_WEBHOOK_URL || '').trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === 'https:' && parsed.hostname === 'script.google.com' && parsed.pathname.startsWith('/macros/s/')) {
+      return parsed.href;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 // API Route: Record an index page browser load (IP_Address, Total_Fetches, Last_Fetch_Time)
 app.post('/api/ip-logs/hit', (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -476,9 +491,30 @@ app.post('/api/ip-logs/hit', (req, res) => {
     return res.status(429).json({ error: 'Too many requests.' });
   }
   const entry = ipLogger.recordFetch(req, '/');
+
+  const webhookUrl = entry ? getValidatedLogWebhookUrl() : null;
+  if (webhookUrl && entry) {
+    const body = new URLSearchParams({
+      spreadsheetId: '1cjcqNGr7nDOP29VLc8EacRBaQx1o3ve60xZVJCMVt1M',
+      sheetName: 'LogBSEB',
+      gid: '60461757',
+      IP_Address: entry.ip,
+      Total_Fetches: String(entry.totalFetches),
+      Last_Fetch_Time: entry.lastFetchTime,
+    });
+    fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+      body: body.toString(),
+    }).catch(() => {});
+  }
+
   return res.json({
     ok: true,
     logged: Boolean(entry),
+    IP_Address: entry?.ip || null,
+    Total_Fetches: entry?.totalFetches || 0,
+    Last_Fetch_Time: entry?.lastFetchTime || null,
   });
 });
 
@@ -839,6 +875,7 @@ app.use((req, res, next) => {
     BLOCKED_PATHS.has(lowerPath) ||
     lowerPath.startsWith('/node_modules') ||
     lowerPath.startsWith('/lib') ||
+    lowerPath.startsWith('/scripts') ||
     segments.some((seg) => seg.startsWith('.') || seg === '..')
   ) {
     return res.status(404).send('Not Found');
