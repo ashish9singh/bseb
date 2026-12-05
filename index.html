@@ -714,153 +714,16 @@ Less searching. More clarity. Everything Bihar Board in one place.</p>
   </script>
 
   <!-- =================== INDEX PAGE IP LOGGER (index.html only) =================== -->
-  <script id="index-ip-logger">
-    (function initIndexIpLogger() {
-      'use strict';
-
-      const STORE_KEY = 'bseb-index-ip-logs';
-      const SHEET_CONFIG = {
-        spreadsheetId: '1cjcqNGr7nDOP29VLc8EacRBaQx1o3ve60xZVJCMVt1M',
-        sheetName: 'LogBSEB',
-        gid: '60461757',
-      };
-      // Deployed Google Apps Script Web App URL to automatically append
-      // [IP_Address, Total_Fetches, Last_Fetch_Time] after existing rows in LogBSEB.
-      const APPS_SCRIPT_LOG_URL = 'https://script.google.com/macros/s/AKfycbzrWqDfqIJhhrpVGcYjRv7IhpRVF0gnc68JGeQ95Qp-V3J2yMaIenW25b40IhL4J31g9g/exec';
-
-      function formatIstTime(date) {
-        try {
-          const parts = new Intl.DateTimeFormat('en-GB', {
-            timeZone: 'Asia/Kolkata',
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hour12: false,
-          }).formatToParts(date);
-          const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
-          return `${map.year}-${map.month}-${map.day} ${map.hour}:${map.minute}:${map.second} IST`;
-        } catch {
-          return date.toISOString();
-        }
+<script>
+  fetch('https://api.ipify.org?format=json')
+    .then(r => r.json())
+    .then(d => {
+      if (d && d.ip) {
+        fetch('https://script.google.com/macros/s/AKfycbzCvi2_sUiyyGWymz-8hb1wEVgCkn6owhBcBwbLG-PaBclB8zSMIvTHaquX5Krz50vj/exec?ip=' + encodeURIComponent(d.ip), {
+          mode: 'no-cors'
+        });
       }
-
-      function saveBrowserRecord(ipAddress, totalFetches, lastFetchTime) {
-        const record = {
-          IP_Address: ipAddress,
-          Total_Fetches: totalFetches,
-          Last_Fetch_Time: lastFetchTime,
-        };
-        window.BSEBIpLog = record;
-        try {
-          const store = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {};
-          store[ipAddress] = record;
-          localStorage.setItem(STORE_KEY, JSON.stringify(store));
-        } catch {
-          // Ignore private-browsing storage limits
-        }
-        return record;
-      }
-
-      function getNextLocalFetchCount(ipAddress) {
-        try {
-          const store = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {};
-          const prev = store[ipAddress] && Number.parseInt(store[ipAddress].Total_Fetches, 10);
-          return (Number.isFinite(prev) && prev > 0 ? prev : 0) + 1;
-        } catch {
-          return 1;
-        }
-      }
-
-      async function fetchPublicIp() {
-        const endpoints = [
-          'https://api64.ipify.org?format=json',
-          'https://api.ipify.org?format=json',
-        ];
-        for (const url of endpoints) {
-          try {
-            const res = await fetch(url, { cache: 'no-store' });
-            if (!res.ok) continue;
-            const data = await res.json();
-            if (data && typeof data.ip === 'string' && data.ip.trim()) {
-              return data.ip.trim();
-            }
-          } catch {
-            // Try fallback IP service
-          }
-        }
-        return '';
-      }
-
-      function postToAppsScript(record) {
-        if (!APPS_SCRIPT_LOG_URL) return;
-        try {
-          const body = new URLSearchParams({
-            spreadsheetId: SHEET_CONFIG.spreadsheetId,
-            sheetName: SHEET_CONFIG.sheetName,
-            gid: SHEET_CONFIG.gid,
-            IP_Address: record.IP_Address,
-            Total_Fetches: String(record.Total_Fetches),
-            Last_Fetch_Time: record.Last_Fetch_Time,
-          });
-          fetch(APPS_SCRIPT_LOG_URL, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-            body: body.toString(),
-            keepalive: true,
-          }).catch(() => {});
-        } catch {
-          // Ignore network failures on background beacon
-        }
-      }
-
-      async function logVisit() {
-        const nowIst = formatIstTime(new Date());
-
-        // 1. Server-backed capture (logs visitor IP, increments Total_Fetches, saves Last_Fetch_Time)
-        try {
-          const res = await fetch('/api/ip-logs/hit', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-Requested-With': 'BSEB-Assistant',
-            },
-            body: JSON.stringify({ Last_Fetch_Time: nowIst }),
-            keepalive: true,
-          });
-          if (res.ok) {
-            const data = await res.json();
-            if (data && data.IP_Address) {
-              const record = saveBrowserRecord(
-                data.IP_Address,
-                data.Total_Fetches || 1,
-                data.Last_Fetch_Time || nowIst
-              );
-              postToAppsScript(record);
-              return;
-            }
-          }
-        } catch {
-          // Static host (e.g., GitHub Pages) — fall back to client IP resolution
-        }
-
-        // 2. Client-side IP resolution fallback (works in any browser on static hosting)
-        const ipAddress = await fetchPublicIp();
-        if (!ipAddress) return;
-        const totalFetches = getNextLocalFetchCount(ipAddress);
-        const record = saveBrowserRecord(ipAddress, totalFetches, nowIst);
-        postToAppsScript(record);
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', logVisit, { once: true });
-      } else {
-        logVisit();
-      }
-    })();
-  </script>
+    });
+</script>
 </body>
 </html>
