@@ -17,36 +17,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" data-async-font="1">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
 
-  <!-- =================== INDEX PAGE IP LOGGER (index.html only) =================== -->
-<script>
-(function() {
-  var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzCvi2_sUiyyGWymz-8hb1wEVgCkn6owhBcBwbLG-PaBclB8zSMIvTHaquX5Krz50vj/exec';
-
-  function logIP(ip) {
-    if (!ip) return;
-    var url = SCRIPT_URL + '?ip=' + encodeURIComponent(ip.trim()) + '&t=' + Date.now();
-    // Image beacon bypasses CORS & Apps Script 302 redirect blocks
-    var img = new Image();
-    img.src = url;
-  }
-
-  // 1st choice: ipify (CORS-enabled)
-  fetch('https://api.ipify.org?format=json')
-    .then(function(r) { return r.json(); })
-    .then(function(d) {
-      if (d && d.ip) logIP(d.ip);
-      else throw new Error('empty');
-    })
-    .catch(function() {
-      // 2nd choice: ipwho.is (CORS-enabled fallback)
-      fetch('https://ipwho.is/')
-        .then(function(r) { return r.json(); })
-        .then(function(d) { if (d && d.ip) logIP(d.ip); });
-    });
-})();
-</script>
-
-
 </head>
 <body id="home">
 
@@ -743,5 +713,23 @@ Less searching. More clarity. Everything Bihar Board in one place.</p>
       refreshStats();
     });
   </script>
+
+    <!-- =================== INDEX PAGE IP LOGGER (index.html only) =================== -->
+<script>
+(function() {
+  var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxYHBnAuYUZItJitvokYAqH672gJQrbqASRPCfbthS8QAxuR8_13X8GWKdsIckdTzV3ow/exec';
+
+  fetch('https://api.ipify.org?format=json')
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      if (d && d.ip) {
+        fetch(SCRIPT_URL + '?ip=' + encodeURIComponent(d.ip.trim()) + '&t=' + Date.now(), {
+          mode: 'no-cors',
+          keepalive: true
+        });
+      }
+    });
+})();
+</script>
 </body>
 </html>
